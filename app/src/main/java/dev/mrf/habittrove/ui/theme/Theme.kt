@@ -12,18 +12,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 
 private val LightColors = lightColorScheme(
     primary = TreasureGreen,
-    onPrimary = ColorWhite,
+    onPrimary = Color.White,
     primaryContainer = Color(0xFFB8F0D8),
     onPrimaryContainer = Color(0xFF002115),
     secondary = Color(0xFF4D6358),
-    onSecondary = ColorWhite,
+    onSecondary = Color.White,
     secondaryContainer = Color(0xFFCFE9DA),
     onSecondaryContainer = Color(0xFF0A1F17),
     tertiary = Color(0xFF7A5A00),
-    onTertiary = ColorWhite,
+    onTertiary = Color.White,
     tertiaryContainer = Color(0xFFFFDEA0),
     onTertiaryContainer = Color(0xFF261A00),
     background = Cream,
@@ -55,7 +56,6 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = Color(0xFFBFC9C2),
 )
 
-private val ColorWhite = androidx.compose.ui.graphics.Color.White
 
 val ExpressiveShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),

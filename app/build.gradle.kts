@@ -8,6 +8,7 @@ plugins {
 android {
     namespace = "dev.mrf.habittrove"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "dev.mrf.habittrove"
