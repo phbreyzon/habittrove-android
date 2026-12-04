@@ -58,7 +58,7 @@ private data class Dest(val route: String, val label: String, val icon: ImageVec
 
 private val destinations = listOf(
     Dest("habits", "Habits", Icons.Rounded.CheckCircle),
-    Dest("wishlist", "Wishlist", Icons.Rounded.Favorite),
+    Dest("wishlist", "Rewards", Icons.Rounded.Favorite),
     Dest("coins", "Coins", Icons.Rounded.Savings),
     Dest("settings", "Settings", Icons.Rounded.Settings),
 )

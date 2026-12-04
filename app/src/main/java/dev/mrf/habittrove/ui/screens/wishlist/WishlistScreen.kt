@@ -62,7 +62,7 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
             LargeTopAppBar(
                 title = {
                     Column {
-                        Text("Wishlist")
+                        Text("Rewards")
                         Text("$balance coins available", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
@@ -193,7 +193,7 @@ private fun RewardDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
-                dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin cost (🪙)", value = cost, onValueChange = { cost = it }, min = 1)
+                dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin cost", value = cost, onValueChange = { cost = it }, min = 1)
                 if (state.customCoins.isNotEmpty()) {
                     Text("Custom coin requirements (optional)", style = MaterialTheme.typography.titleMedium)
                     state.customCoins.forEach { coin ->
