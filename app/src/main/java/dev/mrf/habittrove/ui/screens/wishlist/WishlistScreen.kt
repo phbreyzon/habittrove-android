@@ -177,11 +177,11 @@ private fun RewardDialog(
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var desc by remember { mutableStateOf(initial?.description ?: "") }
-    var cost by remember { mutableStateOf((initial?.coinCost ?: 50).toString()) }
+    var cost by remember { mutableStateOf(initial?.coinCost ?: 50) }
     var customCosts by remember {
         mutableStateOf(
             state.customCoins.associate { def ->
-                def.id to ((initial?.customCoinCosts?.find { it.coinId == def.id }?.amount ?: 0).toString())
+                def.id to (initial?.customCoinCosts?.find { it.coinId == def.id }?.amount ?: 0)
             }
         )
     }
@@ -193,15 +193,15 @@ private fun RewardDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
-                OutlinedTextField(value = cost, onValueChange = { cost = it.filter(Char::isDigit) }, label = { Text("Coin cost (🪙)") }, singleLine = true)
+                dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin cost (🪙)", value = cost, onValueChange = { cost = it }, min = 1)
                 if (state.customCoins.isNotEmpty()) {
                     Text("Custom coin requirements (optional)", style = MaterialTheme.typography.titleMedium)
                     state.customCoins.forEach { coin ->
-                        OutlinedTextField(
-                            value = customCosts[coin.id] ?: "0",
-                            onValueChange = { v -> customCosts = customCosts + (coin.id to v.filter(Char::isDigit)) },
-                            label = { Text("${coin.icon} ${coin.name}") },
-                            singleLine = true
+                        dev.mrf.habittrove.ui.components.AmountStepper(
+                            label = "${coin.icon} ${coin.name}",
+                            value = customCosts[coin.id] ?: 0,
+                            onValueChange = { v -> customCosts = customCosts + (coin.id to v) },
+                            min = 0
                         )
                     }
                 }
@@ -210,15 +210,14 @@ private fun RewardDialog(
         confirmButton = {
             Button(onClick = {
                 if (name.isNotBlank()) {
-                    val costs = customCosts.mapNotNull { (id, v) ->
-                        val amt = v.toIntOrNull() ?: 0
+                    val costs = customCosts.mapNotNull { (id, amt) ->
                         if (amt > 0) CustomCoinAmount(coinId = id, amount = amt) else null
                     }
                     onSave(
                         (initial ?: WishlistItem(name = name.trim())).copy(
                             name = name.trim(),
                             description = desc.trim(),
-                            coinCost = cost.toIntOrNull() ?: 0,
+                            coinCost = cost.coerceAtLeast(1),
                             customCoinCosts = costs
                         )
                     )

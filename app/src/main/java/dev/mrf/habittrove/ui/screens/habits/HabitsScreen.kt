@@ -235,12 +235,12 @@ private fun HabitDialog(
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var desc by remember { mutableStateOf(initial?.description ?: "") }
-    var reward by remember { mutableStateOf((initial?.coinReward ?: 10).toString()) }
-    var target by remember { mutableStateOf((initial?.targetCompletions ?: 1).toString()) }
+    var reward by remember { mutableStateOf(initial?.coinReward ?: 10) }
+    var target by remember { mutableStateOf(initial?.targetCompletions ?: 1) }
     var customRewards by remember {
         mutableStateOf(
             state.customCoins.associate { def ->
-                def.id to ((initial?.customCoinRewards?.find { it.coinId == def.id }?.amount ?: 0).toString())
+                def.id to (initial?.customCoinRewards?.find { it.coinId == def.id }?.amount ?: 0)
             }
         )
     }
@@ -252,16 +252,16 @@ private fun HabitDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
-                OutlinedTextField(value = reward, onValueChange = { reward = it.filter(Char::isDigit) }, label = { Text("Coin reward (🪙)") }, singleLine = true)
-                OutlinedTextField(value = target, onValueChange = { target = it.filter(Char::isDigit) }, label = { Text("Target per day") }, singleLine = true)
+                dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin reward (🪙)", value = reward, onValueChange = { reward = it }, min = 1)
+                dev.mrf.habittrove.ui.components.AmountStepper(label = "Target per day", value = target, onValueChange = { target = it }, min = 1)
                 if (state.customCoins.isNotEmpty()) {
                     Text("Custom coin rewards (optional)", style = MaterialTheme.typography.titleMedium)
                     state.customCoins.forEach { coin ->
-                        OutlinedTextField(
-                            value = customRewards[coin.id] ?: "0",
-                            onValueChange = { v -> customRewards = customRewards + (coin.id to v.filter(Char::isDigit)) },
-                            label = { Text("${coin.icon} ${coin.name}") },
-                            singleLine = true
+                        dev.mrf.habittrove.ui.components.AmountStepper(
+                            label = "${coin.icon} ${coin.name}",
+                            value = customRewards[coin.id] ?: 0,
+                            onValueChange = { v -> customRewards = customRewards + (coin.id to v) },
+                            min = 0
                         )
                     }
                 }
@@ -270,16 +270,15 @@ private fun HabitDialog(
         confirmButton = {
             Button(onClick = {
                 if (name.isNotBlank()) {
-                    val rewards = customRewards.mapNotNull { (id, v) ->
-                        val amt = v.toIntOrNull() ?: 0
+                    val rewards = customRewards.mapNotNull { (id, amt) ->
                         if (amt > 0) CustomCoinAmount(coinId = id, amount = amt) else null
                     }
                     onSave(
                         (initial ?: Habit(name = name.trim(), isTask = isTask)).copy(
                             name = name.trim(),
                             description = desc.trim(),
-                            coinReward = reward.toIntOrNull() ?: 0,
-                            targetCompletions = (target.toIntOrNull() ?: 1).coerceAtLeast(1),
+                            coinReward = reward.coerceAtLeast(1),
+                            targetCompletions = target.coerceAtLeast(1),
                             customCoinRewards = rewards,
                             isTask = isTask
                         )
