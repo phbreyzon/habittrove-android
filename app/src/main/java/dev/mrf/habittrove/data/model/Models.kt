@@ -1,5 +1,6 @@
 package dev.mrf.habittrove.data.model
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
@@ -7,6 +8,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 @Serializable
+@Immutable
 data class Habit(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -21,6 +23,7 @@ data class Habit(
 )
 
 @Serializable
+@Immutable
 data class WishlistItem(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -42,6 +45,7 @@ enum class TransactionType {
 }
 
 @Serializable
+@Immutable
 data class CoinTransaction(
     val id: String = UUID.randomUUID().toString(),
     val amount: Int,
@@ -52,6 +56,7 @@ data class CoinTransaction(
 )
 
 @Serializable
+@Immutable
 data class AppSettings(
     val dynamicColor: Boolean = true,
     val darkMode: String = "system", // system | light | dark
@@ -59,6 +64,7 @@ data class AppSettings(
 )
 
 @Serializable
+@Immutable
 data class AppState(
     val habits: List<Habit> = emptyList(),
     val wishlist: List<WishlistItem> = emptyList(),
