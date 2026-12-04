@@ -4,29 +4,63 @@
     android:height="108dp"
     android:viewportWidth="512"
     android:viewportHeight="512">
-    <!-- Monochrome chest silhouette for themed icons -->
+    <!-- Monochrome chest outline for themed icons (stroke-based so tinting shows the shapes) -->
     <group
         android:scaleX="1.15"
         android:scaleY="1.15"
         android:pivotX="256"
         android:pivotY="256">
+        <!-- open lid -->
         <path
             android:pathData="M152,226 C152,142 360,142 360,226 Z"
-            android:fillColor="#FFFFFFFF" />
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="16"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M172,226 C172,168 340,168 340,226 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="10" />
+
+        <!-- coin heap -->
         <path
             android:pathData="M182,224 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0"
-            android:fillColor="#FFFFFFFF" />
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="16" />
         <path
             android:pathData="M228,216 a34,34 0 1,0 68,0 a34,34 0 1,0 -68,0"
-            android:fillColor="#FFFFFFFF" />
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="16" />
         <path
             android:pathData="M280,226 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0"
-            android:fillColor="#FFFFFFFF" />
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="16" />
+
+        <!-- rim -->
         <path
             android:pathData="M154,236 H358 A16,16 0 0 1 358,268 H154 A16,16 0 0 1 154,236 Z"
-            android:fillColor="#FFFFFFFF" />
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="16"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- base -->
         <path
             android:pathData="M158,260 H354 A18,18 0 0 1 372,278 V364 A18,18 0 0 1 354,382 H158 A18,18 0 0 1 140,364 V278 A18,18 0 0 1 158,260 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="16"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+
+        <!-- lock hasp + keyhole -->
+        <path
+            android:pathData="M248,244 H264 A12,12 0 0 1 276,256 V296 A12,12 0 0 1 264,308 H248 A12,12 0 0 1 236,296 V256 A12,12 0 0 1 248,244 Z"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="16"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M249,270 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0"
             android:fillColor="#FFFFFFFF" />
     </group>
 </vector>
