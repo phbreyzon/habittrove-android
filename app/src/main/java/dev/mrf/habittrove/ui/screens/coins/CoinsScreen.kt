@@ -8,30 +8,37 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.mrf.habittrove.data.model.AppState
 import dev.mrf.habittrove.data.model.balance
@@ -39,15 +46,19 @@ import dev.mrf.habittrove.ui.HabitTroveViewModel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    var showAdjust by remember { mutableStateOf(false) }
     val balance = state.balance()
     val earned = state.transactions.filter { it.amount > 0 }.sumOf { it.amount }
     val spent = -state.transactions.filter { it.amount < 0 }.sumOf { it.amount }
+
+    var amountText by rememberSaveable { mutableStateOf("0") }
+    var note by rememberSaveable { mutableStateOf("") }
+    val amount = amountText.toIntOrNull() ?: 0
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -63,19 +74,69 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                     shape = MaterialTheme.shapes.extraLarge,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                 ) {
-                    Column(Modifier.padding(24.dp)) {
+                    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Current balance", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text("🪙 $balance", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Stat("Earned", earned)
                             Stat("Spent", spent)
                         }
-                        Spacer(Modifier.height(12.dp))
-                        OutlinedButton(onClick = { showAdjust = true }) { Text("Manual adjustment") }
+
+                        Text("Custom amount", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            FilledTonalIconButton(onClick = { amountText = ((amountText.toIntOrNull() ?: 0) - 1).toString() }) {
+                                Icon(Icons.Rounded.Remove, contentDescription = "Decrease")
+                            }
+                            OutlinedTextField(
+                                value = amountText,
+                                onValueChange = { v ->
+                                    if (v.isEmpty() || v == "-" || v.toIntOrNull() != null) amountText = v
+                                },
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                suffix = { Text("🪙") }
+                            )
+                            FilledTonalIconButton(onClick = { amountText = ((amountText.toIntOrNull() ?: 0) + 1).toString() }) {
+                                Icon(Icons.Rounded.Add, contentDescription = "Increase")
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = note,
+                            onValueChange = { note = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Note (optional)") },
+                            singleLine = true
+                        )
+
+                        Button(
+                            onClick = {
+                                if (amount != 0) {
+                                    vm.addManualCoins(amount, note.trim())
+                                    amountText = "0"
+                                    note = ""
+                                }
+                            },
+                            enabled = amount != 0,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val label = when {
+                                amount > 0 -> "Add ${amount} coins"
+                                amount < 0 -> "Remove ${abs(amount)} coins"
+                                else -> "Add / remove coins"
+                            }
+                            Text(label)
+                        }
                     }
                 }
             }
+
             item { Text("History", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
             val txs = state.transactions.sortedByDescending { it.timestamp }
             if (txs.isEmpty()) {
@@ -100,13 +161,6 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
-
-    if (showAdjust) {
-        AdjustDialog(
-            onDismiss = { showAdjust = false },
-            onSave = { amount, note -> vm.addManualCoins(amount, note); showAdjust = false }
-        )
-    }
 }
 
 @Composable
@@ -115,24 +169,6 @@ private fun Stat(label: String, value: Int) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
         Text(value.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
-}
-
-@Composable
-private fun AdjustDialog(onDismiss: () -> Unit, onSave: (Int, String) -> Unit) {
-    var amount by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Manual adjustment") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = amount, onValueChange = { amount = it.filter { c -> c.isDigit() || c == '-' } }, label = { Text("Amount (e.g. 10 or -10)") }, singleLine = true)
-                OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Note") })
-            }
-        },
-        confirmButton = { Button(onClick = { amount.toIntOrNull()?.let { onSave(it, note.trim()) } }, enabled = amount.toIntOrNull() != null) { Text("Apply") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
 }
 
 private fun formatTs(ts: String): String = runCatching {

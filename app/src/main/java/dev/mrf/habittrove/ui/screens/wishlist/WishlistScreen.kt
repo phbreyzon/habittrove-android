@@ -110,9 +110,7 @@ private fun RewardCard(item: WishlistItem, balance: Int, onRedeem: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = if (canAfford) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
-        )
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
@@ -124,7 +122,16 @@ private fun RewardCard(item: WishlistItem, balance: Int, onRedeem: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text("🪙 ${item.coinCost} coins" + if (item.redeemedCount > 0) " · redeemed ${item.redeemedCount}x" else "", style = MaterialTheme.typography.labelLarge)
             }
-            Button(onClick = onRedeem, enabled = canAfford) { Text("Redeem") }
+            Button(
+                onClick = onRedeem,
+                enabled = canAfford,
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) { Text("Redeem") }
         }
     }
 }
