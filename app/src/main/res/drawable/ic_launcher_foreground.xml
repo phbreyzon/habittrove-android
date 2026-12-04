@@ -6,32 +6,10 @@
     android:viewportHeight="512">
     <!-- HabitTrove: open treasure chest with coins (from design/icon.svg) -->
     <group
-        android:scaleX="0.8"
-        android:scaleY="0.8"
+        android:scaleX="1.15"
+        android:scaleY="1.15"
         android:pivotX="256"
         android:pivotY="256">
-
-        <!-- floating coin (top right) -->
-        <path
-            android:pathData="M364,132 a40,40 0 1,0 80,0 a40,40 0 1,0 -80,0"
-            android:fillColor="#F6C443"
-            android:strokeColor="#223052"
-            android:strokeWidth="14"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:pathData="M384,132 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0"
-            android:strokeColor="#D99A1E"
-            android:strokeWidth="8" />
-
-        <!-- sparkle -->
-        <path
-            android:pathData="M132,128 L140,148 L160,156 L140,164 L132,184 L124,164 L104,156 L124,148 Z"
-            android:fillColor="#F6C443"
-            android:strokeColor="#223052"
-            android:strokeWidth="14"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
 
         <!-- open lid, tilted back behind the chest -->
         <path
@@ -100,40 +78,5 @@
         <path
             android:pathData="M249,270 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0"
             android:fillColor="#223052" />
-
-        <!-- spilled coins in front -->
-        <path
-            android:pathData="M119,368 a27,27 0 1,0 54,0 a27,27 0 1,0 -54,0"
-            android:fillColor="#F6C443"
-            android:strokeColor="#223052"
-            android:strokeWidth="14"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:pathData="M134,368 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0"
-            android:strokeColor="#D99A1E"
-            android:strokeWidth="7" />
-        <path
-            android:pathData="M172,380 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0"
-            android:fillColor="#FBD46A"
-            android:strokeColor="#223052"
-            android:strokeWidth="14"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:pathData="M186,380 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"
-            android:strokeColor="#D99A1E"
-            android:strokeWidth="7" />
-        <path
-            android:pathData="M341,376 a25,25 0 1,0 50,0 a25,25 0 1,0 -50,0"
-            android:fillColor="#FBD46A"
-            android:strokeColor="#223052"
-            android:strokeWidth="14"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round" />
-        <path
-            android:pathData="M355,376 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0"
-            android:strokeColor="#D99A1E"
-            android:strokeWidth="7" />
     </group>
 </vector>

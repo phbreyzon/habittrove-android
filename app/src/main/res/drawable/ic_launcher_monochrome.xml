@@ -6,8 +6,8 @@
     android:viewportHeight="512">
     <!-- Monochrome chest silhouette for themed icons -->
     <group
-        android:scaleX="0.8"
-        android:scaleY="0.8"
+        android:scaleX="1.15"
+        android:scaleY="1.15"
         android:pivotX="256"
         android:pivotY="256">
         <path
@@ -27,15 +27,6 @@
             android:fillColor="#FFFFFFFF" />
         <path
             android:pathData="M158,260 H354 A18,18 0 0 1 372,278 V364 A18,18 0 0 1 354,382 H158 A18,18 0 0 1 140,364 V278 A18,18 0 0 1 158,260 Z"
-            android:fillColor="#FFFFFFFF" />
-        <path
-            android:pathData="M119,368 a27,27 0 1,0 54,0 a27,27 0 1,0 -54,0"
-            android:fillColor="#FFFFFFFF" />
-        <path
-            android:pathData="M172,380 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0"
-            android:fillColor="#FFFFFFFF" />
-        <path
-            android:pathData="M341,376 a25,25 0 1,0 50,0 a25,25 0 1,0 -50,0"
             android:fillColor="#FFFFFFFF" />
     </group>
 </vector>

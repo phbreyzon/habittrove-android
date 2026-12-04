@@ -2,14 +2,6 @@
   <!-- HabitTrove icon: open treasure chest with coins, line-art style -->
   <!-- stroke: #223052, chest: #f2713f, dark red: #c94a35 / #a83623, gold: #f6c443 / #fbd46a -->
 
-  <!-- floating coin (top right) -->
-  <circle cx="404" cy="132" r="40" fill="#f6c443" stroke="#223052" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="404" cy="132" r="20" fill="none" stroke="#d99a1e" stroke-width="8"/>
-
-  <!-- sparkle -->
-  <path d="M132 128 L140 148 L160 156 L140 164 L132 184 L124 164 L104 156 L124 148 Z"
-        fill="#f6c443" stroke="#223052" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-
   <!-- open lid, tilted back behind the chest (gap below reads as open) -->
   <path d="M152 226 C152 142 360 142 360 226 Z" fill="#d94f33" stroke="#223052" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M172 226 C172 168 340 168 340 226 Z" fill="#a83623"/>
@@ -29,12 +21,4 @@
   <!-- lock hasp -->
   <rect x="236" y="244" width="40" height="52" rx="12" fill="#fbd46a" stroke="#223052" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="256" cy="270" r="7" fill="#223052"/>
-
-  <!-- spilled coins in front -->
-  <circle cx="146" cy="368" r="27" fill="#f6c443" stroke="#223052" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="146" cy="368" r="12" fill="none" stroke="#d99a1e" stroke-width="7"/>
-  <circle cx="196" cy="380" r="24" fill="#fbd46a" stroke="#223052" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="196" cy="380" r="10" fill="none" stroke="#d99a1e" stroke-width="7"/>
-  <circle cx="366" cy="376" r="25" fill="#fbd46a" stroke="#223052" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="366" cy="376" r="11" fill="none" stroke="#d99a1e" stroke-width="7"/>
 </svg>
