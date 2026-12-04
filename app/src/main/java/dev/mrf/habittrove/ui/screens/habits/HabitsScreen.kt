@@ -252,7 +252,7 @@ private fun HabitDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
-                dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin reward (🪙)", value = reward, onValueChange = { reward = it }, min = 1)
+                dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin reward", value = reward, onValueChange = { reward = it }, min = 1)
                 dev.mrf.habittrove.ui.components.AmountStepper(label = "Target per day", value = target, onValueChange = { target = it }, min = 1)
                 if (state.customCoins.isNotEmpty()) {
                     Text("Custom coin rewards (optional)", style = MaterialTheme.typography.titleMedium)
