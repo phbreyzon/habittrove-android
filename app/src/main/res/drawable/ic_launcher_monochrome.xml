@@ -6,8 +6,9 @@
     android:viewportHeight="512">
     <!-- Monochrome chest outline for themed icons (stroke-based so tinting shows the shapes) -->
     <group
-        android:scaleX="0.95"
-        android:scaleY="0.95"
+        android:scaleX="0.88"
+        android:scaleY="0.88"
+        android:translateY="-10"
         android:pivotX="256"
         android:pivotY="256">
         <!-- open lid -->
