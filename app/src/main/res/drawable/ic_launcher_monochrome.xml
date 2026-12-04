@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Monochrome chest silhouette for themed icons -->
+    <group
+        android:scaleX="0.8"
+        android:scaleY="0.8"
+        android:pivotX="256"
+        android:pivotY="256">
+        <path
+            android:pathData="M152,226 C152,142 360,142 360,226 Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M182,224 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M228,216 a34,34 0 1,0 68,0 a34,34 0 1,0 -68,0"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M280,226 a28,28 0 1,0 56,0 a28,28 0 1,0 -56,0"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M154,236 H358 A16,16 0 0 1 358,268 H154 A16,16 0 0 1 154,236 Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M158,260 H354 A18,18 0 0 1 372,278 V364 A18,18 0 0 1 354,382 H158 A18,18 0 0 1 140,364 V278 A18,18 0 0 1 158,260 Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M119,368 a27,27 0 1,0 54,0 a27,27 0 1,0 -54,0"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M172,380 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M341,376 a25,25 0 1,0 50,0 a25,25 0 1,0 -50,0"
+            android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>
