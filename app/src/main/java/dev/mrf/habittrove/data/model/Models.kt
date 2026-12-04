@@ -1,0 +1,95 @@
+package dev.mrf.habittrove.data.model
+
+import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+
+@Serializable
+data class Habit(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val description: String = "",
+    val frequency: String = "daily", // daily | weekly | monthly | or ISO date for tasks
+    val coinReward: Int = 10,
+    val targetCompletions: Int = 1,
+    val completions: List<String> = emptyList(), // ISO instants
+    val isTask: Boolean = false,
+    val archived: Boolean = false,
+    val pinned: Boolean = false,
+)
+
+@Serializable
+data class WishlistItem(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val description: String = "",
+    val coinCost: Int = 50,
+    val targetCompletions: Int = 1,
+    val redeemedCount: Int = 0,
+    val archived: Boolean = false,
+)
+
+@Serializable
+enum class TransactionType {
+    HABIT_COMPLETION,
+    HABIT_UNDO,
+    WISH_REDEMPTION,
+    MANUAL_ADJUSTMENT,
+    TASK_COMPLETION,
+    TASK_UNDO
+}
+
+@Serializable
+data class CoinTransaction(
+    val id: String = UUID.randomUUID().toString(),
+    val amount: Int,
+    val type: TransactionType,
+    val description: String,
+    val timestamp: String = Instant.now().toString(),
+    val relatedItemId: String? = null,
+)
+
+@Serializable
+data class AppSettings(
+    val dynamicColor: Boolean = true,
+    val darkMode: String = "system", // system | light | dark
+    val serverUrl: String = "", // for future sync
+)
+
+@Serializable
+data class AppState(
+    val habits: List<Habit> = emptyList(),
+    val wishlist: List<WishlistItem> = emptyList(),
+    val transactions: List<CoinTransaction> = emptyList(),
+    val settings: AppSettings = AppSettings(),
+)
+
+fun AppState.balance(): Int = transactions.sumOf { it.amount }
+
+fun Habit.completedToday(zone: ZoneId = ZoneId.systemDefault()): Int {
+    val today = LocalDate.now(zone)
+    return completions.count { ts ->
+        runCatching { Instant.parse(ts).atZone(zone).toLocalDate() == today }.getOrDefault(false)
+    }
+}
+
+fun Habit.isCompletedToday(zone: ZoneId = ZoneId.systemDefault()): Boolean =
+    completedToday(zone) >= targetCompletions
+
+fun Habit.streak(zone: ZoneId = ZoneId.systemDefault()): Int {
+    if (completions.isEmpty()) return 0
+    val days = completions.mapNotNull {
+        runCatching { Instant.parse(it).atZone(zone).toLocalDate() }.getOrNull()
+    }.toSet()
+    var count = 0
+    var cursor = LocalDate.now(zone)
+    // allow today to be incomplete but keep streak from yesterday
+    if (!days.contains(cursor)) cursor = cursor.minusDays(1)
+    while (days.contains(cursor)) {
+        count++
+        cursor = cursor.minusDays(1)
+    }
+    return count
+}
