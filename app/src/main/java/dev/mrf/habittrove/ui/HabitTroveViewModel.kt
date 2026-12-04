@@ -9,11 +9,12 @@ import dev.mrf.habittrove.HabitTroveApp
 import dev.mrf.habittrove.data.local.AppStateStore
 import dev.mrf.habittrove.data.model.AppState
 import dev.mrf.habittrove.data.model.CoinTransaction
+import dev.mrf.habittrove.data.model.CustomCoinDef
 import dev.mrf.habittrove.data.model.Habit
+import dev.mrf.habittrove.data.model.MAX_CUSTOM_COINS
 import dev.mrf.habittrove.data.model.TransactionType
 import dev.mrf.habittrove.data.model.WishlistItem
-import dev.mrf.habittrove.data.model.balance
-import dev.mrf.habittrove.data.model.completedToday
+import dev.mrf.habittrove.data.model.canAfford
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -45,7 +46,13 @@ class HabitTroveViewModel(private val store: AppStateStore) : ViewModel() {
                     timestamp = now,
                     relatedItemId = habit.id,
                 )
-                s.copy(habits = habits, transactions = s.transactions + tx)
+                val balances = s.customCoinBalances.toMutableMap()
+                habit.customCoinRewards.forEach { r ->
+                    if (s.customCoins.any { it.id == r.coinId } && r.amount > 0) {
+                        balances[r.coinId] = (balances[r.coinId] ?: 0) + r.amount
+                    }
+                }
+                s.copy(habits = habits, transactions = s.transactions + tx, customCoinBalances = balances)
             }
         }
     }
@@ -68,7 +75,13 @@ class HabitTroveViewModel(private val store: AppStateStore) : ViewModel() {
                     timestamp = Instant.now().toString(),
                     relatedItemId = habit.id,
                 )
-                s.copy(habits = habits, transactions = s.transactions + tx)
+                val balances = s.customCoinBalances.toMutableMap()
+                habit.customCoinRewards.forEach { r ->
+                    if (s.customCoins.any { it.id == r.coinId } && r.amount > 0) {
+                        balances[r.coinId] = ((balances[r.coinId] ?: 0) - r.amount).coerceAtLeast(0)
+                    }
+                }
+                s.copy(habits = habits, transactions = s.transactions + tx, customCoinBalances = balances)
             }
         }
     }
@@ -116,7 +129,7 @@ class HabitTroveViewModel(private val store: AppStateStore) : ViewModel() {
     fun redeem(item: WishlistItem) {
         viewModelScope.launch {
             store.update { s ->
-                if (s.balance() < item.coinCost) return@update s
+                if (!s.canAfford(item)) return@update s
                 val tx = CoinTransaction(
                     amount = -item.coinCost,
                     type = TransactionType.WISH_REDEMPTION,
@@ -124,8 +137,12 @@ class HabitTroveViewModel(private val store: AppStateStore) : ViewModel() {
                     timestamp = Instant.now().toString(),
                     relatedItemId = item.id,
                 )
+                val balances = s.customCoinBalances.toMutableMap()
+                item.customCoinCosts.forEach { c ->
+                    balances[c.coinId] = ((balances[c.coinId] ?: 0) - c.amount).coerceAtLeast(0)
+                }
                 val list = s.wishlist.map { if (it.id == item.id) it.copy(redeemedCount = it.redeemedCount + 1) else it }
-                s.copy(wishlist = list, transactions = s.transactions + tx)
+                s.copy(wishlist = list, transactions = s.transactions + tx, customCoinBalances = balances)
             }
         }
     }
@@ -141,6 +158,48 @@ class HabitTroveViewModel(private val store: AppStateStore) : ViewModel() {
                     timestamp = Instant.now().toString(),
                 )
                 s.copy(transactions = s.transactions + tx)
+            }
+        }
+    }
+
+    fun upsertCustomCoin(coin: CustomCoinDef) {
+        viewModelScope.launch {
+            store.update { s ->
+                val exists = s.customCoins.any { it.id == coin.id }
+                val coins = when {
+                    exists -> s.customCoins.map { if (it.id == coin.id) coin else it }
+                    s.customCoins.size >= MAX_CUSTOM_COINS -> s.customCoins
+                    else -> s.customCoins + coin
+                }
+                s.copy(customCoins = coins)
+            }
+        }
+    }
+
+    fun deleteCustomCoin(coinId: String) {
+        viewModelScope.launch {
+            store.update { s ->
+                val customCoins = s.customCoins.filterNot { it.id == coinId }
+                val balances = s.customCoinBalances.toMutableMap().also { it.remove(coinId) }
+                val habits = s.habits.map { h ->
+                    h.copy(customCoinRewards = h.customCoinRewards.filterNot { it.coinId == coinId })
+                }
+                val wishlist = s.wishlist.map { w ->
+                    w.copy(customCoinCosts = w.customCoinCosts.filterNot { it.coinId == coinId })
+                }
+                s.copy(customCoins = customCoins, customCoinBalances = balances, habits = habits, wishlist = wishlist)
+            }
+        }
+    }
+
+    fun adjustCustomCoinBalance(coinId: String, delta: Int) {
+        if (delta == 0) return
+        viewModelScope.launch {
+            store.update { s ->
+                if (s.customCoins.none { it.id == coinId }) return@update s
+                val balances = s.customCoinBalances.toMutableMap()
+                balances[coinId] = ((balances[coinId] ?: 0) + delta).coerceAtLeast(0)
+                s.copy(customCoinBalances = balances)
             }
         }
     }

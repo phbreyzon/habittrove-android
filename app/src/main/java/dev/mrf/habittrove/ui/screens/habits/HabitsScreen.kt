@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.AlertDialog
@@ -26,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +50,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.mrf.habittrove.data.model.AppState
+import dev.mrf.habittrove.data.model.CustomCoinAmount
 import dev.mrf.habittrove.data.model.Habit
 import dev.mrf.habittrove.data.model.balance
 import dev.mrf.habittrove.data.model.completedToday
@@ -57,6 +62,7 @@ import dev.mrf.habittrove.ui.HabitTroveViewModel
 @Composable
 fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
     var showAdd by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Habit?>(null) }
     var showTasks by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -118,9 +124,10 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
             items(items, key = { it.id }) { habit ->
                 HabitCard(
                     habit = habit,
+                    state = state,
                     onComplete = { vm.completeHabit(habit) },
                     onUndo = { vm.undoHabit(habit) },
-                    onArchive = { vm.archiveHabit(habit.id, !habit.archived) }
+                    onEdit = { editing = habit }
                 )
             }
             item { Spacer(Modifier.height(88.dp)) }
@@ -128,28 +135,30 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
     }
 
     if (showAdd) {
-        AddHabitDialog(
+        HabitDialog(
+            title = if (showTasks) "New task" else "New habit",
+            initial = null,
             isTask = showTasks,
+            state = state,
             onDismiss = { showAdd = false },
-            onSave = { name, desc, reward, target ->
-                vm.upsertHabit(
-                    Habit(
-                        name = name,
-                        description = desc,
-                        coinReward = reward,
-                        targetCompletions = target,
-                        isTask = showTasks,
-                        frequency = if (showTasks) "daily" else "daily"
-                    )
-                )
-                showAdd = false
-            }
+            onSave = { habit -> vm.upsertHabit(habit); showAdd = false }
+        )
+    }
+
+    editing?.let { habit ->
+        HabitDialog(
+            title = if (habit.isTask) "Edit task" else "Edit habit",
+            initial = habit,
+            isTask = habit.isTask,
+            state = state,
+            onDismiss = { editing = null },
+            onSave = { updated -> vm.upsertHabit(updated); editing = null }
         )
     }
 }
 
 @Composable
-private fun HabitCard(habit: Habit, onComplete: () -> Unit, onUndo: () -> Unit, onArchive: () -> Unit) {
+private fun HabitCard(habit: Habit, state: AppState, onComplete: () -> Unit, onUndo: () -> Unit, onEdit: () -> Unit) {
     val doneToday = habit.completedToday()
     val completed = habit.isCompletedToday()
     val container by animateColorAsState(
@@ -173,6 +182,10 @@ private fun HabitCard(habit: Habit, onComplete: () -> Unit, onUndo: () -> Unit, 
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     StatPill("🪙 ${habit.coinReward}")
+                    habit.customCoinRewards.forEach { reward ->
+                        val def = state.customCoins.find { it.id == reward.coinId } ?: return@forEach
+                        StatPill("${def.icon} ${reward.amount}")
+                    }
                     StatPill("${doneToday}/${habit.targetCompletions} today")
                     if (habit.streak() > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -182,7 +195,7 @@ private fun HabitCard(habit: Habit, onComplete: () -> Unit, onUndo: () -> Unit, 
                     }
                 }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilledIconButton(
                     onClick = onComplete,
                     shape = CircleShape,
@@ -192,11 +205,9 @@ private fun HabitCard(habit: Habit, onComplete: () -> Unit, onUndo: () -> Unit, 
                 ) {
                     Icon(Icons.Rounded.Check, contentDescription = "Complete")
                 }
+                IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
                 if (doneToday > 0) {
-                    TextButton(onClick = onUndo) {
-                        Icon(Icons.Rounded.Undo, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text("Undo")
-                    }
+                    TextButton(onClick = onUndo) { Text("Undo") }
                 }
             }
         }
@@ -214,27 +225,67 @@ private fun StatPill(text: String) {
 }
 
 @Composable
-private fun AddHabitDialog(isTask: Boolean, onDismiss: () -> Unit, onSave: (String, String, Int, Int) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var desc by remember { mutableStateOf("") }
-    var reward by remember { mutableStateOf("10") }
-    var target by remember { mutableStateOf("1") }
+private fun HabitDialog(
+    title: String,
+    initial: Habit?,
+    isTask: Boolean,
+    state: AppState,
+    onDismiss: () -> Unit,
+    onSave: (Habit) -> Unit
+) {
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var desc by remember { mutableStateOf(initial?.description ?: "") }
+    var reward by remember { mutableStateOf((initial?.coinReward ?: 10).toString()) }
+    var target by remember { mutableStateOf((initial?.targetCompletions ?: 1).toString()) }
+    var customRewards by remember {
+        mutableStateOf(
+            state.customCoins.associate { def ->
+                def.id to ((initial?.customCoinRewards?.find { it.coinId == def.id }?.amount ?: 0).toString())
+            }
+        )
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isTask) "New task" else "New habit") },
+        title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
-                OutlinedTextField(value = reward, onValueChange = { reward = it.filter(Char::isDigit) }, label = { Text("Coin reward") }, singleLine = true)
+                OutlinedTextField(value = reward, onValueChange = { reward = it.filter(Char::isDigit) }, label = { Text("Coin reward (🪙)") }, singleLine = true)
                 OutlinedTextField(value = target, onValueChange = { target = it.filter(Char::isDigit) }, label = { Text("Target per day") }, singleLine = true)
+                if (state.customCoins.isNotEmpty()) {
+                    Text("Custom coin rewards (optional)", style = MaterialTheme.typography.titleMedium)
+                    state.customCoins.forEach { coin ->
+                        OutlinedTextField(
+                            value = customRewards[coin.id] ?: "0",
+                            onValueChange = { v -> customRewards = customRewards + (coin.id to v.filter(Char::isDigit)) },
+                            label = { Text("${coin.icon} ${coin.name}") },
+                            singleLine = true
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
-            Button(onClick = { if (name.isNotBlank()) onSave(name.trim(), desc.trim(), reward.toIntOrNull() ?: 10, (target.toIntOrNull() ?: 1).coerceAtLeast(1)) }, enabled = name.isNotBlank()) {
-                Text("Save")
-            }
+            Button(onClick = {
+                if (name.isNotBlank()) {
+                    val rewards = customRewards.mapNotNull { (id, v) ->
+                        val amt = v.toIntOrNull() ?: 0
+                        if (amt > 0) CustomCoinAmount(coinId = id, amount = amt) else null
+                    }
+                    onSave(
+                        (initial ?: Habit(name = name.trim(), isTask = isTask)).copy(
+                            name = name.trim(),
+                            description = desc.trim(),
+                            coinReward = reward.toIntOrNull() ?: 0,
+                            targetCompletions = (target.toIntOrNull() ?: 1).coerceAtLeast(1),
+                            customCoinRewards = rewards,
+                            isTask = isTask
+                        )
+                    )
+                }
+            }, enabled = name.isNotBlank()) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )

@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -20,6 +23,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,14 +42,17 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.mrf.habittrove.data.model.AppState
+import dev.mrf.habittrove.data.model.CustomCoinAmount
 import dev.mrf.habittrove.data.model.WishlistItem
 import dev.mrf.habittrove.data.model.balance
+import dev.mrf.habittrove.data.model.canAfford
 import dev.mrf.habittrove.ui.HabitTroveViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
     var showAdd by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<WishlistItem?>(null) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val balance = state.balance()
 
@@ -87,26 +94,41 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
                 }
             }
             items(state.wishlist.filter { !it.archived }, key = { it.id }) { item ->
-                RewardCard(item = item, balance = balance, onRedeem = { vm.redeem(item) })
+                RewardCard(
+                    item = item,
+                    state = state,
+                    onRedeem = { vm.redeem(item) },
+                    onEdit = { editing = item }
+                )
             }
             item { Spacer(Modifier.height(88.dp)) }
         }
     }
 
     if (showAdd) {
-        AddRewardDialog(
+        RewardDialog(
+            title = "New reward",
+            initial = null,
+            state = state,
             onDismiss = { showAdd = false },
-            onSave = { name, desc, cost ->
-                vm.upsertWishlist(WishlistItem(name = name, description = desc, coinCost = cost))
-                showAdd = false
-            }
+            onSave = { item -> vm.upsertWishlist(item); showAdd = false }
+        )
+    }
+
+    editing?.let { item ->
+        RewardDialog(
+            title = "Edit reward",
+            initial = item,
+            state = state,
+            onDismiss = { editing = null },
+            onSave = { updated -> vm.upsertWishlist(updated); editing = null }
         )
     }
 }
 
 @Composable
-private fun RewardCard(item: WishlistItem, balance: Int, onRedeem: () -> Unit) {
-    val canAfford = balance >= item.coinCost
+private fun RewardCard(item: WishlistItem, state: AppState, onRedeem: () -> Unit, onEdit: () -> Unit) {
+    val canAfford = state.canAfford(item)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -120,8 +142,17 @@ private fun RewardCard(item: WishlistItem, balance: Int, onRedeem: () -> Unit) {
                     Text(item.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("🪙 ${item.coinCost} coins" + if (item.redeemedCount > 0) " · redeemed ${item.redeemedCount}x" else "", style = MaterialTheme.typography.labelLarge)
+                val customCostText = item.customCoinCosts.mapNotNull { cost ->
+                    val def = state.customCoins.find { it.id == cost.coinId } ?: return@mapNotNull null
+                    "${def.icon} ${cost.amount}"
+                }
+                val costParts = buildList {
+                    add("🪙 ${item.coinCost}")
+                    addAll(customCostText)
+                }
+                Text(costParts.joinToString("  ") + if (item.redeemedCount > 0) " · redeemed ${item.redeemedCount}x" else "", style = MaterialTheme.typography.labelLarge)
             }
+            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
             Button(
                 onClick = onRedeem,
                 enabled = canAfford,
@@ -137,21 +168,63 @@ private fun RewardCard(item: WishlistItem, balance: Int, onRedeem: () -> Unit) {
 }
 
 @Composable
-private fun AddRewardDialog(onDismiss: () -> Unit, onSave: (String, String, Int) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var desc by remember { mutableStateOf("") }
-    var cost by remember { mutableStateOf("50") }
+private fun RewardDialog(
+    title: String,
+    initial: WishlistItem?,
+    state: AppState,
+    onDismiss: () -> Unit,
+    onSave: (WishlistItem) -> Unit
+) {
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var desc by remember { mutableStateOf(initial?.description ?: "") }
+    var cost by remember { mutableStateOf((initial?.coinCost ?: 50).toString()) }
+    var customCosts by remember {
+        mutableStateOf(
+            state.customCoins.associate { def ->
+                def.id to ((initial?.customCoinCosts?.find { it.coinId == def.id }?.amount ?: 0).toString())
+            }
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New reward") },
+        title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
-                OutlinedTextField(value = cost, onValueChange = { cost = it.filter(Char::isDigit) }, label = { Text("Coin cost") }, singleLine = true)
+                OutlinedTextField(value = cost, onValueChange = { cost = it.filter(Char::isDigit) }, label = { Text("Coin cost (🪙)") }, singleLine = true)
+                if (state.customCoins.isNotEmpty()) {
+                    Text("Custom coin requirements (optional)", style = MaterialTheme.typography.titleMedium)
+                    state.customCoins.forEach { coin ->
+                        OutlinedTextField(
+                            value = customCosts[coin.id] ?: "0",
+                            onValueChange = { v -> customCosts = customCosts + (coin.id to v.filter(Char::isDigit)) },
+                            label = { Text("${coin.icon} ${coin.name}") },
+                            singleLine = true
+                        )
+                    }
+                }
             }
         },
-        confirmButton = { Button(onClick = { if (name.isNotBlank()) onSave(name.trim(), desc.trim(), cost.toIntOrNull() ?: 50) }, enabled = name.isNotBlank()) { Text("Save") } },
+        confirmButton = {
+            Button(onClick = {
+                if (name.isNotBlank()) {
+                    val costs = customCosts.mapNotNull { (id, v) ->
+                        val amt = v.toIntOrNull() ?: 0
+                        if (amt > 0) CustomCoinAmount(coinId = id, amount = amt) else null
+                    }
+                    onSave(
+                        (initial ?: WishlistItem(name = name.trim())).copy(
+                            name = name.trim(),
+                            description = desc.trim(),
+                            coinCost = cost.toIntOrNull() ?: 0,
+                            customCoinCosts = costs
+                        )
+                    )
+                }
+            }, enabled = name.isNotBlank()) { Text("Save") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }

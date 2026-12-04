@@ -82,7 +82,7 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                             Stat("Spent", spent)
                         }
 
-                        Text("Custom amount", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Manual adjustments", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -132,6 +132,27 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                                 else -> "Add / remove coins"
                             }
                             Text(label)
+                        }
+                    }
+                }
+            }
+
+            if (state.customCoins.isNotEmpty()) {
+                item { Text("Custom coins", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            state.customCoins.forEach { coin ->
+                                val bal = state.customCoinBalances[coin.id] ?: 0
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${coin.icon} ${coin.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                    Text(bal.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }

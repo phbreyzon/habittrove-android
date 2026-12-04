@@ -9,12 +9,28 @@ import java.util.UUID
 
 @Serializable
 @Immutable
+data class CustomCoinDef(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val icon: String, // emoji
+)
+
+@Serializable
+@Immutable
+data class CustomCoinAmount(
+    val coinId: String,
+    val amount: Int = 1,
+)
+
+@Serializable
+@Immutable
 data class Habit(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
     val description: String = "",
     val frequency: String = "daily", // daily | weekly | monthly | or ISO date for tasks
     val coinReward: Int = 10,
+    val customCoinRewards: List<CustomCoinAmount> = emptyList(),
     val targetCompletions: Int = 1,
     val completions: List<String> = emptyList(), // ISO instants
     val isTask: Boolean = false,
@@ -29,6 +45,7 @@ data class WishlistItem(
     val name: String,
     val description: String = "",
     val coinCost: Int = 50,
+    val customCoinCosts: List<CustomCoinAmount> = emptyList(),
     val targetCompletions: Int = 1,
     val redeemedCount: Int = 0,
     val archived: Boolean = false,
@@ -70,9 +87,24 @@ data class AppState(
     val wishlist: List<WishlistItem> = emptyList(),
     val transactions: List<CoinTransaction> = emptyList(),
     val settings: AppSettings = AppSettings(),
+    val customCoins: List<CustomCoinDef> = emptyList(),
+    val customCoinBalances: Map<String, Int> = emptyMap(),
 )
 
+const val MAX_CUSTOM_COINS = 7
+
 fun AppState.balance(): Int = transactions.sumOf { it.amount }
+
+fun AppState.customBalance(coinId: String): Int = customCoinBalances[coinId] ?: 0
+
+fun AppState.canAfford(item: WishlistItem): Boolean {
+    if (balance() < item.coinCost) return false
+    return item.customCoinCosts.all { cost -> customBalance(cost.coinId) >= cost.amount }
+}
+
+fun Habit.customRewardAmount(coinId: String): Int = customCoinRewards.find { it.coinId == coinId }?.amount ?: 0
+
+fun WishlistItem.customCostAmount(coinId: String): Int = customCoinCosts.find { it.coinId == coinId }?.amount ?: 0
 
 fun Habit.completedToday(zone: ZoneId = ZoneId.systemDefault()): Int {
     val today = LocalDate.now(zone)

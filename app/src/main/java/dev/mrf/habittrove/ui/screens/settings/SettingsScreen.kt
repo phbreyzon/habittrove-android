@@ -8,11 +8,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -33,6 +41,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import dev.mrf.habittrove.BuildConfig
 import dev.mrf.habittrove.data.model.AppState
+import dev.mrf.habittrove.data.model.CustomCoinDef
+import dev.mrf.habittrove.data.model.MAX_CUSTOM_COINS
 import dev.mrf.habittrove.ui.HabitTroveViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,6 +50,7 @@ import dev.mrf.habittrove.ui.HabitTroveViewModel
 fun SettingsScreen(state: AppState, vm: HabitTroveViewModel) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var serverUrl by remember(state.settings.serverUrl) { mutableStateOf(state.settings.serverUrl) }
+    var showAddCoin by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -67,6 +78,45 @@ fun SettingsScreen(state: AppState, vm: HabitTroveViewModel) {
                             Text(label)
                         }
                     }
+                }
+            }
+
+            Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Custom coins", style = MaterialTheme.typography.titleLarge)
+                            Text("Create up to $MAX_CUSTOM_COINS custom coins (emoji + name).", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = { showAddCoin = true }, enabled = state.customCoins.size < MAX_CUSTOM_COINS) {
+                            Icon(Icons.Rounded.Add, contentDescription = null)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Add")
+                        }
+                    }
+
+                    if (state.customCoins.isEmpty()) {
+                        Text("No custom coins yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        state.customCoins.forEach { coin ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(coin.icon, style = MaterialTheme.typography.titleLarge)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(coin.name, style = MaterialTheme.typography.titleMedium)
+                                    Text("Balance: ${state.customCoinBalances[coin.id] ?: 0}", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                IconButton(onClick = { vm.deleteCustomCoin(coin.id) }) {
+                                    Icon(Icons.Rounded.Delete, contentDescription = "Delete ${coin.name}")
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        "Deleting a custom coin removes it from habits and rewards too.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -103,4 +153,36 @@ fun SettingsScreen(state: AppState, vm: HabitTroveViewModel) {
             Spacer(Modifier.height(24.dp))
         }
     }
+
+    if (showAddCoin) {
+        AddCustomCoinDialog(
+            onDismiss = { showAddCoin = false },
+            onSave = { name, icon ->
+                vm.upsertCustomCoin(CustomCoinDef(name = name, icon = icon))
+                showAddCoin = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun AddCustomCoinDialog(onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var icon by remember { mutableStateOf("⭐") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New custom coin") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(value = icon, onValueChange = { icon = it }, label = { Text("Icon (emoji)") }, singleLine = true)
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { if (name.isNotBlank() && icon.isNotBlank()) onSave(name.trim(), icon.trim()) }, enabled = name.isNotBlank() && icon.isNotBlank()) {
+                Text("Save")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
