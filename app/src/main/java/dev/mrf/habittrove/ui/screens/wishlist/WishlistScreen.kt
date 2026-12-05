@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +55,7 @@ import dev.mrf.habittrove.ui.HabitTroveViewModel
 fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<WishlistItem?>(null) }
+    var pendingDelete by remember { mutableStateOf<WishlistItem?>(null) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val balance = state.balance()
 
@@ -111,7 +114,8 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
             initial = null,
             state = state,
             onDismiss = { showAdd = false },
-            onSave = { item -> vm.upsertWishlist(item); showAdd = false }
+            onSave = { item -> vm.upsertWishlist(item); showAdd = false },
+            onDelete = null
         )
     }
 
@@ -121,7 +125,26 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
             initial = item,
             state = state,
             onDismiss = { editing = null },
-            onSave = { updated -> vm.upsertWishlist(updated); editing = null }
+            onSave = { updated -> vm.upsertWishlist(updated); editing = null },
+            onDelete = {
+                pendingDelete = item
+                editing = null
+            }
+        )
+    }
+
+    pendingDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete reward?") },
+            text = { Text("Delete \"${item.name}\"? This can't be undone.") },
+            confirmButton = {
+                Button(
+                    onClick = { vm.deleteWishlist(item.id); pendingDelete = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } }
         )
     }
 }
@@ -173,7 +196,8 @@ private fun RewardDialog(
     initial: WishlistItem?,
     state: AppState,
     onDismiss: () -> Unit,
-    onSave: (WishlistItem) -> Unit
+    onSave: (WishlistItem) -> Unit,
+    onDelete: (() -> Unit)? = null
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var desc by remember { mutableStateOf(initial?.description ?: "") }
@@ -208,22 +232,33 @@ private fun RewardDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                if (name.isNotBlank()) {
-                    val costs = customCosts.mapNotNull { (id, amt) ->
-                        if (amt > 0) CustomCoinAmount(coinId = id, amount = amt) else null
-                    }
-                    onSave(
-                        (initial ?: WishlistItem(name = name.trim())).copy(
-                            name = name.trim(),
-                            description = desc.trim(),
-                            coinCost = cost.coerceAtLeast(1),
-                            customCoinCosts = costs
-                        )
-                    )
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (onDelete != null) {
+                    TextButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) { Text("Delete") }
                 }
-            }, enabled = name.isNotBlank()) { Text("Save") }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = {
+                    if (name.isNotBlank()) {
+                        val costs = customCosts.mapNotNull { (id, amt) ->
+                            if (amt > 0) CustomCoinAmount(coinId = id, amount = amt) else null
+                        }
+                        onSave(
+                            (initial ?: WishlistItem(name = name.trim())).copy(
+                                name = name.trim(),
+                                description = desc.trim(),
+                                coinCost = cost.coerceAtLeast(1),
+                                customCoinCosts = costs
+                            )
+                        )
+                    }
+                }, enabled = name.isNotBlank()) { Text("Save") }
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = null
     )
 }

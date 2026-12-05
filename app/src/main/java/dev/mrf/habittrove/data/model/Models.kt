@@ -91,7 +91,7 @@ data class AppState(
     val customCoinBalances: Map<String, Int> = emptyMap(),
 )
 
-const val MAX_CUSTOM_COINS = 7
+const val MAX_CUSTOM_COINS = 5
 
 fun AppState.balance(): Int = transactions.sumOf { it.amount }
 
