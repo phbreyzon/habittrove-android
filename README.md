@@ -2,6 +2,12 @@
 
 Local-first Android app inspired by [HabitTrove](https://github.com/dohsimpson/HabitTrove) (`phbreyzon/habittrove` image), built with Kotlin + Jetpack Compose + Material 3.
 
+## Screenshots
+
+| Habits | Rewards | Coins | Settings |
+|---|---|---|---|
+| <img src="docs/screenshots/habits.png" width="220" /> | <img src="docs/screenshots/rewards.png" width="220" /> | <img src="docs/screenshots/coins.png" width="220" /> | <img src="docs/screenshots/settings.png" width="220" /> |
+
 ## Features
 
 - **Local-first data** (no server required): habits/tasks, rewards, coin balance + transaction history, persisted as JSON in app storage.
