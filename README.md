@@ -1,22 +1,24 @@
 # HabitTrove Android
 
-Local-first Android prototype for [HabitTrove](https://github.com/dohsimpson/HabitTrove) (`phbreyzon/habittrove` image), built with Kotlin + Jetpack Compose + Material 3.
+Local-first Android app inspired by [HabitTrove](https://github.com/dohsimpson/HabitTrove) (`phbreyzon/habittrove` image), built with Kotlin + Jetpack Compose + Material 3.
 
-## What this prototype includes
+## Features
 
-- **Local-first data** (no server required): habits/tasks, wishlist rewards, coin balance + transaction history, persisted as JSON in app storage.
-- **HabitTrove-like flows**: complete habits to earn coins, undo today's completion, redeem wishlist rewards, manual coin adjustments.
-- **Material 3 / expressive UI**: dynamic color (Material You), large rounded surfaces, expressive top bars, modern navigation.
-- **Settings**: theme mode, dynamic color toggle, server URL field reserved for future sync.
+- **Local-first data** (no server required): habits/tasks, rewards, coin balance + transaction history, persisted as JSON in app storage.
+- **HabitTrove-like flows**: complete habits/tasks to earn coins, undo today's completion, redeem rewards (with per-reward daily limits), manual coin adjustments.
+- **Custom coins**: create up to 5 custom coins (emoji + name) and use them as optional rewards/costs on habits and rewards.
+- **Material 3 UI**: dynamic color (Material You), expressive surfaces, adaptive light/dark theme.
+- **Settings**: theme mode, dynamic color toggle, custom coin management, server URL field reserved for future sync.
 
 ## Project layout
 
 ```text
 app/src/main/java/dev/mrf/habittrove/
-  data/model/      # Habit/Wishlist/Transaction/AppState models
+  data/model/      # Habit/Reward/Transaction/AppState models
   data/local/      # JSON file persistence (local-first)
   ui/theme/        # Material 3 theme
-  ui/screens/      # habits, wishlist, coins, settings
+  ui/screens/      # habits, rewards, coins, settings
+  ui/components/   # shared UI components
   ui/              # ViewModel
 ```
 
@@ -26,17 +28,17 @@ This repo includes a `flake.nix` dev shell with JDK 17, Gradle, and the Android 
 
 ```bash
 nix develop
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
-The APK will be at `app/build/outputs/apk/debug/app-debug.apk`.
+APK output: `app/build/outputs/apk/release/app-release.apk`.
 
 ## Build locally (standard Android toolchain)
 
 Requirements: JDK 17 + Android SDK (platform 35, build-tools 35.0.0).
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
 ## CI
@@ -47,9 +49,8 @@ GitHub Actions workflow: `.github/workflows/android.yml`
 - builds `assembleDebug` and runs `testDebugUnitTest`
 - uploads the debug APK as a workflow artifact
 
-## Next steps (planned)
+## Notes
 
-- Real sync with a HabitTrove backend API (server URL already configurable)
-- Auth/session against HabitTrove
-- Calendar heatmap, habit frequency/rrule editor, drawings, notifications
-- Signed release build
+- New installs start empty (no seed data).
+- Release builds are currently signed with the debug keystore for easy sideloading; use a proper release keystore before distributing widely.
+- Sync with a HabitTrove backend is planned.
