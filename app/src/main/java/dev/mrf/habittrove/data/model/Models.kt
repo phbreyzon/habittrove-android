@@ -50,6 +50,9 @@ data class WishlistItem(
     val redeemedCount: Int = 0,
     val dailyRedeemLimit: Int = 1,
     val archived: Boolean = false,
+    // When enabled, the selected apps stay blocked until this reward is redeemed.
+    val blocksApps: Boolean = false,
+    val blockedPackages: List<String> = emptyList(),
 )
 
 @Serializable
@@ -79,6 +82,7 @@ data class AppSettings(
     val dynamicColor: Boolean = true,
     val darkMode: String = "system", // system | light | dark
     val serverUrl: String = "", // for future sync
+    val appBlockingEnabled: Boolean = false,
 )
 
 @Serializable
@@ -90,6 +94,8 @@ data class AppState(
     val settings: AppSettings = AppSettings(),
     val customCoins: List<CustomCoinDef> = emptyList(),
     val customCoinBalances: Map<String, Int> = emptyMap(),
+    // package name -> epoch millis until which app access has been unlocked
+    val appAccessGrants: Map<String, Long> = emptyMap(),
 )
 
 const val MAX_CUSTOM_COINS = 5
@@ -111,6 +117,30 @@ fun AppState.canAfford(item: WishlistItem): Boolean {
     if (balance() < item.coinCost) return false
     return item.customCoinCosts.all { cost -> customBalance(cost.coinId) >= cost.amount }
 }
+
+/** Rewards that are currently blocking [packageName], cheapest first. */
+fun AppState.blockingRewardsFor(packageName: String): List<WishlistItem> =
+    wishlist
+        .filter { !it.archived && it.blocksApps && packageName in it.blockedPackages }
+        .sortedWith(compareBy<WishlistItem> { it.coinCost }.thenBy { it.name.lowercase() })
+
+fun AppState.blockingRewardFor(packageName: String): WishlistItem? =
+    blockingRewardsFor(packageName).firstOrNull()
+
+/** True when at least one saved reward blocks this app and no access grant is active. */
+fun AppState.isAppBlocked(packageName: String, now: Long = System.currentTimeMillis()): Boolean {
+    val blocks = wishlist.any { !it.archived && it.blocksApps && packageName in it.blockedPackages }
+    if (!blocks) return false
+    return (appAccessGrants[packageName] ?: 0L) <= now
+}
+
+fun AppState.hasAppAccess(packageName: String, now: Long = System.currentTimeMillis()): Boolean =
+    (appAccessGrants[packageName] ?: 0L) > now
+
+/** Access earned from an app-access reward lasts until the next local midnight. */
+fun appAccessEndOfDayMillis(zone: ZoneId = ZoneId.systemDefault()): Long =
+    LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+
 
 fun Habit.customRewardAmount(coinId: String): Int = customCoinRewards.find { it.coinId == coinId }?.amount ?: 0
 

@@ -1,6 +1,8 @@
 package dev.mrf.habittrove.ui.screens.wishlist
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -49,6 +52,8 @@ import dev.mrf.habittrove.data.model.WishlistItem
 import dev.mrf.habittrove.data.model.canAfford
 import dev.mrf.habittrove.data.model.redeemedToday
 import dev.mrf.habittrove.ui.HabitTroveViewModel
+import dev.mrf.habittrove.ui.components.AppIcon
+import dev.mrf.habittrove.ui.components.InstalledAppsPickerDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -200,6 +205,9 @@ private fun RewardDialog(
     var desc by remember { mutableStateOf(initial?.description ?: "") }
     var cost by remember { mutableStateOf(initial?.coinCost ?: 50) }
     var dailyLimit by remember { mutableStateOf(initial?.dailyRedeemLimit ?: 1) }
+    var blocksApps by remember { mutableStateOf(initial?.blocksApps ?: false) }
+    var selectedPackages by remember { mutableStateOf(initial?.blockedPackages?.toSet() ?: emptySet()) }
+    var showAppPicker by remember { mutableStateOf(false) }
     var customCosts by remember {
         mutableStateOf(
             state.customCoins.associate { def ->
@@ -217,6 +225,75 @@ private fun RewardDialog(
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
                 dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin cost", value = cost, onValueChange = { cost = it }, min = 1)
                 dev.mrf.habittrove.ui.components.AmountStepper(label = "Daily redeem limit", value = dailyLimit, onValueChange = { dailyLimit = it }, min = 1)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { blocksApps = !blocksApps }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = blocksApps,
+                        onCheckedChange = { blocksApps = it }
+                    )
+                    Column(Modifier.padding(start = 4.dp)) {
+                        Text("Block access to App", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Apps stay blocked until this reward is redeemed.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                if (blocksApps) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        OutlinedTextField(
+                            value = "",
+                            onValueChange = {},
+                            readOnly = true,
+                            singleLine = true,
+                            placeholder = {
+                                if (selectedPackages.isEmpty()) {
+                                    Text("select App(s)")
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (selectedPackages.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .padding(horizontal = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                selectedPackages.take(6).forEach { pkg ->
+                                    AppIcon(packageName = pkg, sizeDp = 28)
+                                }
+                                if (selectedPackages.size > 6) {
+                                    Text(
+                                        "+${selectedPackages.size - 6}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clickable { showAppPicker = true }
+                        )
+                    }
+                    Text(
+                        "Redeeming this reward unlocks the selected apps until midnight.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 if (state.customCoins.isNotEmpty()) {
                     Text("Custom coin requirements (optional)", style = MaterialTheme.typography.titleMedium)
                     state.customCoins.forEach { coin ->
@@ -246,19 +323,33 @@ private fun RewardDialog(
                         val costs = customCosts.mapNotNull { (id, amt) ->
                             if (amt > 0) CustomCoinAmount(coinId = id, amount = amt) else null
                         }
+                        val blockApps = blocksApps && selectedPackages.isNotEmpty()
                         onSave(
                             (initial ?: WishlistItem(name = name.trim())).copy(
                                 name = name.trim(),
                                 description = desc.trim(),
                                 coinCost = cost.coerceAtLeast(1),
                                 dailyRedeemLimit = dailyLimit.coerceAtLeast(1),
-                                customCoinCosts = costs
+                                customCoinCosts = costs,
+                                blocksApps = blockApps,
+                                blockedPackages = if (blockApps) selectedPackages.toList() else emptyList()
                             )
                         )
                     }
-                }, enabled = name.isNotBlank()) { Text("Save") }
+                }, enabled = name.isNotBlank() && (!blocksApps || selectedPackages.isNotEmpty())) { Text("Save") }
             }
         },
         dismissButton = null
     )
+
+    if (showAppPicker) {
+        InstalledAppsPickerDialog(
+            initiallySelected = selectedPackages,
+            onDismiss = { showAppPicker = false },
+            onSave = { selection ->
+                selectedPackages = selection
+                showAppPicker = false
+            }
+        )
+    }
 }

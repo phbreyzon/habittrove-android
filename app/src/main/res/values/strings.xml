@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">HabitTrove</string>
+    <string name="app_blocking_service_label">HabitTrove app blocking</string>
+    <string name="accessibility_service_description">Lets HabitTrove notice when a blocked app opens and show the coin-reward blocker screen. The service only reads the foreground app\'s package name.</string>
 </resources>

@@ -38,19 +38,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.mrf.habittrove.BuildConfig
 import dev.mrf.habittrove.data.model.AppState
 import dev.mrf.habittrove.data.model.CustomCoinDef
 import dev.mrf.habittrove.data.model.MAX_CUSTOM_COINS
+import dev.mrf.habittrove.service.AppBlockingAccessibility
 import dev.mrf.habittrove.ui.HabitTroveViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(state: AppState, vm: HabitTroveViewModel) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val context = LocalContext.current
     var serverUrl by remember(state.settings.serverUrl) { mutableStateOf(state.settings.serverUrl) }
     var showAddCoin by remember { mutableStateOf(false) }
+    var accessibilityEnabled by remember { mutableStateOf(AppBlockingAccessibility.isServiceEnabled(context)) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        accessibilityEnabled = AppBlockingAccessibility.isServiceEnabled(context)
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -78,6 +88,64 @@ fun SettingsScreen(state: AppState, vm: HabitTroveViewModel) {
                             Text(label)
                         }
                     }
+                }
+            }
+
+            Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("App blocking", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Block apps until you earn and redeem the matching reward.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Accessibility service", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (accessibilityEnabled) "Enabled" else "Not enabled",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (accessibilityEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (accessibilityEnabled) {
+                            TextButton(onClick = { AppBlockingAccessibility.openAccessibilitySettings(context) }) {
+                                Text("Manage")
+                            }
+                        } else {
+                            Button(onClick = { AppBlockingAccessibility.openAccessibilitySettings(context) }) {
+                                Text("Enable")
+                            }
+                        }
+                    }
+
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Block apps", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Turn app blocking on or off.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = state.settings.appBlockingEnabled,
+                            onCheckedChange = { enabled ->
+                                vm.setAppBlockingEnabled(enabled)
+                                if (enabled && !accessibilityEnabled) {
+                                    AppBlockingAccessibility.openAccessibilitySettings(context)
+                                }
+                            }
+                        )
+                    }
+
+                    Text(
+                        "Android requires accessibility access so HabitTrove can notice when a blocked app opens and show the blocker. " +
+                            "The service only reads the foreground app's package name.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

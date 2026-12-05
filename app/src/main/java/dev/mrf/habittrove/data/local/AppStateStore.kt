@@ -16,24 +16,34 @@ import java.io.File
 class AppStateStore(private val context: Context) {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true }
     private val mutex = Mutex()
+    private val loadMutex = Mutex()
+    @Volatile private var loaded = false
     private val file: File get() = File(context.filesDir, "habittrove-state.json")
 
     private val _state = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = _state.asStateFlow()
 
-    suspend fun load() {
-        val loaded = withContext(Dispatchers.IO) {
-            if (!file.exists()) {
-                AppState().also { saveLocked(it) }
-            } else {
-                runCatching { json.decodeFromString<AppState>(file.readText()) }
-                    .getOrElse { AppState().also { s -> saveLocked(s) } }
+    suspend fun load() = ensureLoaded()
+
+    suspend fun ensureLoaded() {
+        if (loaded) return
+        loadMutex.withLock {
+            if (loaded) return
+            val loadedState = withContext(Dispatchers.IO) {
+                if (!file.exists()) {
+                    AppState().also { saveLocked(it) }
+                } else {
+                    runCatching { json.decodeFromString<AppState>(file.readText()) }
+                        .getOrElse { AppState().also { s -> saveLocked(s) } }
+                }
             }
+            _state.value = loadedState
+            loaded = true
         }
-        _state.value = loaded
     }
 
     suspend fun update(transform: (AppState) -> AppState) {
+        ensureLoaded()
         val newState = mutex.withLock {
             val next = transform(_state.value)
             withContext(Dispatchers.IO) { saveLocked(next) }

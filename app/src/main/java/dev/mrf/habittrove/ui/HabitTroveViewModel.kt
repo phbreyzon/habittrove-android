@@ -14,6 +14,7 @@ import dev.mrf.habittrove.data.model.Habit
 import dev.mrf.habittrove.data.model.MAX_CUSTOM_COINS
 import dev.mrf.habittrove.data.model.TransactionType
 import dev.mrf.habittrove.data.model.WishlistItem
+import dev.mrf.habittrove.data.model.appAccessEndOfDayMillis
 import dev.mrf.habittrove.data.model.canAfford
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -141,8 +142,18 @@ class HabitTroveViewModel(private val store: AppStateStore) : ViewModel() {
                 item.customCoinCosts.forEach { c ->
                     balances[c.coinId] = ((balances[c.coinId] ?: 0) - c.amount).coerceAtLeast(0)
                 }
+                val grants = s.appAccessGrants.toMutableMap()
+                if (item.blocksApps && item.blockedPackages.isNotEmpty()) {
+                    val until = appAccessEndOfDayMillis()
+                    item.blockedPackages.forEach { pkg -> grants[pkg] = until }
+                }
                 val list = s.wishlist.map { if (it.id == item.id) it.copy(redeemedCount = it.redeemedCount + 1) else it }
-                s.copy(wishlist = list, transactions = s.transactions + tx, customCoinBalances = balances)
+                s.copy(
+                    wishlist = list,
+                    transactions = s.transactions + tx,
+                    customCoinBalances = balances,
+                    appAccessGrants = grants,
+                )
             }
         }
     }
@@ -214,6 +225,10 @@ class HabitTroveViewModel(private val store: AppStateStore) : ViewModel() {
 
     fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch { store.update { s -> s.copy(settings = s.settings.copy(dynamicColor = enabled)) } }
+    }
+
+    fun setAppBlockingEnabled(enabled: Boolean) {
+        viewModelScope.launch { store.update { s -> s.copy(settings = s.settings.copy(appBlockingEnabled = enabled)) } }
     }
 
     companion object {
