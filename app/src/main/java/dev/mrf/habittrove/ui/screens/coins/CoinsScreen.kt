@@ -43,6 +43,10 @@ import androidx.compose.ui.unit.dp
 import dev.mrf.habittrove.data.model.AppState
 import dev.mrf.habittrove.data.model.balance
 import dev.mrf.habittrove.ui.HabitTroveViewModel
+import dev.mrf.habittrove.R
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -53,8 +57,12 @@ import kotlin.math.abs
 fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val balance = state.balance()
-    val earned = state.transactions.filter { it.amount > 0 }.sumOf { it.amount }
-    val spent = -state.transactions.filter { it.amount < 0 }.sumOf { it.amount }
+    val metricTypes = setOf(
+        dev.mrf.habittrove.data.model.TransactionType.MANUAL_ADJUSTMENT,
+        dev.mrf.habittrove.data.model.TransactionType.WISH_REDEMPTION,
+    )
+    val earned = state.transactions.filter { it.amount > 0 && it.type in metricTypes }.sumOf { it.amount }
+    val spent = -state.transactions.filter { it.amount < 0 && it.type in metricTypes }.sumOf { it.amount }
 
     var amountText by rememberSaveable { mutableStateOf("0") }
     var note by rememberSaveable { mutableStateOf("") }
@@ -76,7 +84,10 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                 ) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Text("Current balance", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("🪙 $balance", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("🪙", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text(balance.toString(), style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily(Font(R.font.press_start_2p))), fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Stat("Earned", earned)
                             Stat("Spent", spent)
@@ -150,7 +161,7 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                                 val bal = state.customCoinBalances[coin.id] ?: 0
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text("${coin.icon} ${coin.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                    Text(bal.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text(bal.toString(), style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily(Font(R.font.press_start_2p)), fontSize = 16.sp), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -188,7 +199,7 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
 private fun Stat(label: String, value: Int) {
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        Text(value.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(value.toString(), style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily(Font(R.font.press_start_2p)), fontSize = 16.sp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 

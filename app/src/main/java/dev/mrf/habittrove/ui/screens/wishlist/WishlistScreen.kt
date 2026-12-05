@@ -48,6 +48,7 @@ import dev.mrf.habittrove.data.model.CustomCoinAmount
 import dev.mrf.habittrove.data.model.WishlistItem
 import dev.mrf.habittrove.data.model.balance
 import dev.mrf.habittrove.data.model.canAfford
+import dev.mrf.habittrove.data.model.redeemedToday
 import dev.mrf.habittrove.ui.HabitTroveViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -173,7 +174,9 @@ private fun RewardCard(item: WishlistItem, state: AppState, onRedeem: () -> Unit
                     add("🪙 ${item.coinCost}")
                     addAll(customCostText)
                 }
-                Text(costParts.joinToString("  ") + if (item.redeemedCount > 0) " · redeemed ${item.redeemedCount}x" else "", style = MaterialTheme.typography.labelLarge)
+                val redeemedToday = state.redeemedToday(item)
+                val limitText = "today ${redeemedToday}/${item.dailyRedeemLimit}"
+                Text(costParts.joinToString("  ") + " · $limitText", style = MaterialTheme.typography.labelLarge)
             }
             IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
             Button(
@@ -202,6 +205,7 @@ private fun RewardDialog(
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var desc by remember { mutableStateOf(initial?.description ?: "") }
     var cost by remember { mutableStateOf(initial?.coinCost ?: 50) }
+    var dailyLimit by remember { mutableStateOf(initial?.dailyRedeemLimit ?: 1) }
     var customCosts by remember {
         mutableStateOf(
             state.customCoins.associate { def ->
@@ -218,6 +222,7 @@ private fun RewardDialog(
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Description") })
                 dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin cost", value = cost, onValueChange = { cost = it }, min = 1)
+                dev.mrf.habittrove.ui.components.AmountStepper(label = "Daily redeem limit", value = dailyLimit, onValueChange = { dailyLimit = it }, min = 1)
                 if (state.customCoins.isNotEmpty()) {
                     Text("Custom coin requirements (optional)", style = MaterialTheme.typography.titleMedium)
                     state.customCoins.forEach { coin ->
@@ -252,6 +257,7 @@ private fun RewardDialog(
                                 name = name.trim(),
                                 description = desc.trim(),
                                 coinCost = cost.coerceAtLeast(1),
+                                dailyRedeemLimit = dailyLimit.coerceAtLeast(1),
                                 customCoinCosts = costs
                             )
                         )

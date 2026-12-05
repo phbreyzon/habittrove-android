@@ -48,6 +48,7 @@ data class WishlistItem(
     val customCoinCosts: List<CustomCoinAmount> = emptyList(),
     val targetCompletions: Int = 1,
     val redeemedCount: Int = 0,
+    val dailyRedeemLimit: Int = 1,
     val archived: Boolean = false,
 )
 
@@ -97,7 +98,16 @@ fun AppState.balance(): Int = transactions.sumOf { it.amount }
 
 fun AppState.customBalance(coinId: String): Int = customCoinBalances[coinId] ?: 0
 
+fun AppState.redeemedToday(item: WishlistItem, zone: ZoneId = ZoneId.systemDefault()): Int {
+    val today = LocalDate.now(zone)
+    return transactions.count { tx ->
+        tx.type == TransactionType.WISH_REDEMPTION && tx.relatedItemId == item.id &&
+            runCatching { Instant.parse(tx.timestamp).atZone(zone).toLocalDate() == today }.getOrDefault(false)
+    }
+}
+
 fun AppState.canAfford(item: WishlistItem): Boolean {
+    if (redeemedToday(item) >= item.dailyRedeemLimit) return false
     if (balance() < item.coinCost) return false
     return item.customCoinCosts.all { cost -> customBalance(cost.coinId) >= cost.amount }
 }
