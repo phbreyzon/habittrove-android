@@ -11,3 +11,6 @@
 *.apk
 *.aab
 .kotlin/
+
+# local font source archive
+matrixtype.zip
