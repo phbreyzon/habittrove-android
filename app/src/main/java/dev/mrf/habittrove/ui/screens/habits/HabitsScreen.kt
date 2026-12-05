@@ -41,7 +41,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,12 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import dev.mrf.habittrove.R
 import dev.mrf.habittrove.data.model.AppState
 import dev.mrf.habittrove.data.model.CustomCoinAmount
 import dev.mrf.habittrove.data.model.Habit
@@ -66,8 +62,6 @@ import dev.mrf.habittrove.data.model.isCompletedToday
 import dev.mrf.habittrove.data.model.streak
 import dev.mrf.habittrove.ui.HabitTroveViewModel
 
-private val PixelFont = FontFamily(Font(R.font.press_start_2p))
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
@@ -75,18 +69,17 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
     var editing by remember { mutableStateOf<Habit?>(null) }
     var pendingDelete by remember { mutableStateOf<Habit?>(null) }
     var showTasks by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     val items = state.habits.filter { !it.archived && it.isTask == showTasks }
-        .filter { query.isBlank() || it.name.contains(query, ignoreCase = true) || it.description.contains(query, ignoreCase = true) }
         .sortedWith(compareByDescending<Habit> { it.pinned }.thenBy { it.name.lowercase() })
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            TopAppBar(
+            LargeTopAppBar(
                 title = { Text("HabitTrove") },
+                actions = { dev.mrf.habittrove.ui.components.BalanceSummary(state = state, modifier = Modifier.padding(end = 8.dp)) },
                 scrollBehavior = scrollBehavior
             )
         },
@@ -103,35 +96,21 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(if (showTasks) "Search Tasks" else "Search Habits") },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.extraLarge
-                )
-            }
-            item {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-                        SegmentedButton(
-                            selected = !showTasks,
-                            onClick = { showTasks = false },
-                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                            icon = {},
-                            label = { Text("Habits") }
-                        )
-                        SegmentedButton(
-                            selected = showTasks,
-                            onClick = { showTasks = true },
-                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                            icon = {},
-                            label = { Text("Tasks") }
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    BalanceSummary(state = state)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = !showTasks,
+                        onClick = { showTasks = false },
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        icon = {},
+                        label = { Text("Habits") }
+                    )
+                    SegmentedButton(
+                        selected = showTasks,
+                        onClick = { showTasks = true },
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        icon = {},
+                        label = { Text("Tasks") }
+                    )
                 }
             }
             if (items.isEmpty()) {
@@ -141,11 +120,10 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                     ) {
                         Column(Modifier.padding(24.dp)) {
-                            Text(if (query.isNotBlank()) "No matches" else "Nothing here yet", style = MaterialTheme.typography.titleLarge)
+                            Text("Nothing here yet", style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                if (query.isNotBlank()) "Try a different search."
-                                else if (showTasks) "Add a task to get started." else "Add a habit and start earning coins.",
+                                if (showTasks) "Add a task to get started." else "Add a habit and start earning coins.",
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         }
@@ -205,35 +183,6 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
             },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } }
         )
-    }
-}
-
-@Composable
-private fun BalanceSummary(state: AppState) {
-    val entries = buildList {
-        add("🪙" to state.balance())
-        state.customCoins.forEach { coin -> add(coin.icon to (state.customCoinBalances[coin.id] ?: 0)) }
-    }
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.secondaryContainer
-    ) {
-        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            entries.chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { (icon, amount) ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(icon, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                            Text(
-                                amount.toString(),
-                                style = MaterialTheme.typography.labelLarge.copy(fontFamily = PixelFont, fontSize = 11.sp),
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

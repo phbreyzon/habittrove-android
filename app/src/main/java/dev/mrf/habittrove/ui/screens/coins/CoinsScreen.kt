@@ -86,7 +86,7 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                         Text("Current balance", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("🪙", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text(balance.toString(), style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily(Font(R.font.press_start_2p))), fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text(balance.toString(), style = MaterialTheme.typography.headlineLarge.copy(fontFamily = FontFamily(Font(R.font.matrixtype))), fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             Stat("Earned", earned)
@@ -161,7 +161,7 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                                 val bal = state.customCoinBalances[coin.id] ?: 0
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Text("${coin.icon} ${coin.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                                    Text(bal.toString(), style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily(Font(R.font.press_start_2p)), fontSize = 16.sp), fontWeight = FontWeight.Bold)
+                                    Text(bal.toString(), style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily(Font(R.font.matrixtype)), fontSize = 16.sp), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -197,9 +197,9 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
 
 @Composable
 private fun Stat(label: String, value: Int) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-        Text(value.toString(), style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily(Font(R.font.press_start_2p)), fontSize = 16.sp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(value.toString(), style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily(Font(R.font.matrixtype)), fontSize = 16.sp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 

@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import dev.mrf.habittrove.data.model.AppState
 import dev.mrf.habittrove.data.model.CustomCoinAmount
 import dev.mrf.habittrove.data.model.WishlistItem
-import dev.mrf.habittrove.data.model.balance
 import dev.mrf.habittrove.data.model.canAfford
 import dev.mrf.habittrove.data.model.redeemedToday
 import dev.mrf.habittrove.ui.HabitTroveViewModel
@@ -58,18 +57,13 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
     var editing by remember { mutableStateOf<WishlistItem?>(null) }
     var pendingDelete by remember { mutableStateOf<WishlistItem?>(null) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val balance = state.balance()
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                title = {
-                    Column {
-                        Text("Rewards")
-                        Text("$balance coins available", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                },
+                title = { Text("Rewards") },
+                actions = { dev.mrf.habittrove.ui.components.BalanceSummary(state = state, modifier = Modifier.padding(end = 8.dp)) },
                 scrollBehavior = scrollBehavior
             )
         },
