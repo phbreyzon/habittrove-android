@@ -44,6 +44,18 @@ jobs:
             echo "ANDROID_KEYSTORE_BASE64 not set; falling back to ephemeral debug keystore"
           fi
 
+      - name: Derive version from tag
+        run: |
+          name="${GITHUB_REF_NAME#v}"
+          maj=$(echo "$name" | cut -d. -f1)
+          min=$(echo "$name" | cut -d. -f2)
+          pat=$(echo "$name" | cut -d. -f3 | cut -d- -f1)
+          code=$(( ${maj:-0} * 10000 + ${min:-0} * 100 + ${pat:-0} ))
+          {
+            echo "VERSION_NAME=$name"
+            echo "VERSION_CODE=$code"
+          } >> "$GITHUB_ENV"
+
       - name: Build release APK
         run: ./gradlew --no-daemon assembleRelease
 

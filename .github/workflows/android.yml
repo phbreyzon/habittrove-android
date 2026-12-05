@@ -18,6 +18,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # full history so the git-tag version fallback works
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4

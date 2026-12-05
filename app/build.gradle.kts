@@ -5,6 +5,37 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Version is taken from VERSION_NAME / VERSION_CODE when set (CI release
+// builds pass these from the pushed tag). Otherwise the latest git tag is
+// used, falling back to 0.1.0 when git is unavailable. versionCode is
+// derived from the name as major*10000 + minor*100 + patch so it grows with
+// semantic version bumps.
+val projectVersionName: String = System.getenv("VERSION_NAME")
+    ?: run {
+        val process = try {
+            ProcessBuilder("git", "describe", "--tags", "--abbrev=0")
+                .directory(rootDir)
+                .start()
+        } catch (_: Exception) {
+            null
+        }
+        if (process != null) {
+            val out = process.inputStream.bufferedReader().use { it.readText().trim() }
+            process.waitFor()
+            if (process.exitValue() == 0 && out.startsWith("v")) out.removePrefix("v") else null
+        } else {
+            null
+        }
+    }
+    ?: "0.1.0"
+
+val projectVersionCode: Int = System.getenv("VERSION_CODE")?.toIntOrNull()
+    ?: projectVersionName.split(".").let { parts ->
+        (parts.getOrNull(0)?.toIntOrNull() ?: 0) * 10000 +
+            (parts.getOrNull(1)?.toIntOrNull() ?: 0) * 100 +
+            (parts.getOrNull(2)?.substringBefore('-')?.toIntOrNull() ?: 0)
+    }
+
 android {
     namespace = "dev.mrf.habittrove"
     compileSdk = 35
@@ -14,8 +45,8 @@ android {
         applicationId = "dev.mrf.habittrove"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = projectVersionCode
+        versionName = projectVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
