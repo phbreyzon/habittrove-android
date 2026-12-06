@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,6 +63,7 @@ import dev.mrf.habittrove.ui.HabitTroveViewModel
 import dev.mrf.habittrove.ui.components.BalanceSummary
 import dev.mrf.habittrove.ui.components.SharedSpaceBanner
 import dev.mrf.habittrove.ui.components.SpaceFabStack
+import dev.mrf.habittrove.ui.components.rememberFabHideBehavior
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,12 +77,16 @@ fun HabitsScreen(ui: HabitTroveUiState, vm: HabitTroveViewModel) {
     var pendingDelete by remember { mutableStateOf<Habit?>(null) }
     var showTasks by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val fabHideBehavior = rememberFabHideBehavior()
 
     val items = state.habits.filter { !it.archived && it.isTask == showTasks }
         .sortedWith(compareByDescending<Habit> { it.pinned }.thenBy { it.name.lowercase() })
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .nestedScroll(fabHideBehavior),
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             LargeTopAppBar(
                 title = { Text(if (isShared) "SharedTrove" else "HabitTrove") },
@@ -94,6 +100,7 @@ fun HabitsScreen(ui: HabitTroveUiState, vm: HabitTroveViewModel) {
                 addLabel = if (showTasks) "Add task" else "Add habit",
                 onAdd = { showAdd = true },
                 showAdd = !sharedReadOnly,
+                hideBehavior = fabHideBehavior,
             )
         }
     ) { padding ->

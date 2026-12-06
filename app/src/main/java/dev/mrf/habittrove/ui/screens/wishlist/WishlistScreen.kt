@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,6 +57,7 @@ import dev.mrf.habittrove.ui.components.BalanceSummary
 import dev.mrf.habittrove.ui.components.InstalledAppsPickerDialog
 import dev.mrf.habittrove.ui.components.SharedSpaceBanner
 import dev.mrf.habittrove.ui.components.SpaceFabStack
+import dev.mrf.habittrove.ui.components.rememberFabHideBehavior
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,9 +70,13 @@ fun WishlistScreen(ui: HabitTroveUiState, vm: HabitTroveViewModel) {
     var editing by remember { mutableStateOf<WishlistItem?>(null) }
     var pendingDelete by remember { mutableStateOf<WishlistItem?>(null) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val fabHideBehavior = rememberFabHideBehavior()
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
+            .nestedScroll(fabHideBehavior),
+        contentWindowInsets = WindowInsets(0),
         topBar = {
             LargeTopAppBar(
                 title = { Text(if (isShared) "Shared Rewards" else "Rewards") },
@@ -84,6 +90,7 @@ fun WishlistScreen(ui: HabitTroveUiState, vm: HabitTroveViewModel) {
                 addLabel = "Add reward",
                 onAdd = { showAdd = true },
                 showAdd = !sharedReadOnly,
+                hideBehavior = fabHideBehavior,
             )
         }
     ) { padding ->
