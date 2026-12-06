@@ -45,7 +45,9 @@ class AppStateStore(private val context: Context) {
     suspend fun update(transform: (AppState) -> AppState) {
         ensureLoaded()
         val newState = mutex.withLock {
-            val next = transform(_state.value)
+            val current = _state.value
+            val next = transform(current)
+            if (next == current) return@withLock current
             withContext(Dispatchers.IO) { saveLocked(next) }
             next
         }

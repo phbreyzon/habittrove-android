@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
@@ -26,7 +25,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -51,13 +49,21 @@ import dev.mrf.habittrove.data.model.CustomCoinAmount
 import dev.mrf.habittrove.data.model.WishlistItem
 import dev.mrf.habittrove.data.model.canAfford
 import dev.mrf.habittrove.data.model.redeemedToday
+import dev.mrf.habittrove.ui.HabitTroveUiState
 import dev.mrf.habittrove.ui.HabitTroveViewModel
 import dev.mrf.habittrove.ui.components.AppIcon
+import dev.mrf.habittrove.ui.components.BalanceSummary
 import dev.mrf.habittrove.ui.components.InstalledAppsPickerDialog
+import dev.mrf.habittrove.ui.components.SharedSpaceBanner
+import dev.mrf.habittrove.ui.components.SpaceFabStack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
+fun WishlistScreen(ui: HabitTroveUiState, vm: HabitTroveViewModel) {
+    val state = ui.state
+    val isShared = ui.isShared
+    val sharedReadOnly = isShared && ui.readOnly
+    val canRedeem = !isShared || ui.sharedActionsEnabled
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<WishlistItem?>(null) }
     var pendingDelete by remember { mutableStateOf<WishlistItem?>(null) }
@@ -67,16 +73,17 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                title = { Text("Rewards") },
-                actions = { dev.mrf.habittrove.ui.components.BalanceSummary(state = state, modifier = Modifier.padding(end = 8.dp)) },
+                title = { Text(if (isShared) "Shared Rewards" else "Rewards") },
+                actions = { BalanceSummary(state = state, modifier = Modifier.padding(end = 8.dp)) },
                 scrollBehavior = scrollBehavior
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showAdd = true },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text("Add reward") }
+            SpaceFabStack(
+                onSwitchSpace = vm::toggleSpace,
+                addLabel = "Add reward",
+                onAdd = { showAdd = true },
+                showAdd = !sharedReadOnly,
             )
         }
     ) { padding ->
@@ -85,13 +92,21 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { Spacer(Modifier.height(4.dp)) }
+            item { SharedSpaceBanner(ui = ui) }
             if (state.wishlist.isEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                         Column(Modifier.padding(24.dp)) {
                             Text("No rewards yet", style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(8.dp))
-                            Text("Add something to look forward to.", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                when {
+                                    sharedReadOnly -> "This shared space is read-only."
+                                    isShared && !ui.isPaired -> "Pair a device in Settings to start sharing rewards."
+                                    else -> "Add something to look forward to."
+                                },
+                                style = MaterialTheme.typography.bodyLarge
+                            )
                         }
                     }
                 }
@@ -100,6 +115,8 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
                 RewardCard(
                     item = item,
                     state = state,
+                    canRedeem = canRedeem,
+                    readOnly = sharedReadOnly,
                     onRedeem = { vm.redeem(item) },
                     onEdit = { editing = item }
                 )
@@ -113,6 +130,7 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
             title = "New reward",
             initial = null,
             state = state,
+            allowAppBlocking = !isShared,
             onDismiss = { showAdd = false },
             onSave = { item -> vm.upsertWishlist(item); showAdd = false },
             onDelete = null
@@ -124,6 +142,7 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
             title = "Edit reward",
             initial = item,
             state = state,
+            allowAppBlocking = !isShared,
             onDismiss = { editing = null },
             onSave = { updated -> vm.upsertWishlist(updated); editing = null },
             onDelete = {
@@ -150,8 +169,15 @@ fun WishlistScreen(state: AppState, vm: HabitTroveViewModel) {
 }
 
 @Composable
-private fun RewardCard(item: WishlistItem, state: AppState, onRedeem: () -> Unit, onEdit: () -> Unit) {
-    val canAfford = state.canAfford(item)
+private fun RewardCard(
+    item: WishlistItem,
+    state: AppState,
+    canRedeem: Boolean,
+    readOnly: Boolean,
+    onRedeem: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    val affordable = state.canAfford(item)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -177,11 +203,11 @@ private fun RewardCard(item: WishlistItem, state: AppState, onRedeem: () -> Unit
                 val limitText = "today ${redeemedToday}/${item.dailyRedeemLimit}"
                 Text(costParts.joinToString("  ") + " · $limitText", style = MaterialTheme.typography.labelLarge)
             }
-            IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
+            IconButton(onClick = onEdit, enabled = !readOnly) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
             Button(
                 onClick = onRedeem,
-                enabled = canAfford,
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                enabled = affordable && canRedeem && !readOnly,
+                colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.tertiary,
                     contentColor = MaterialTheme.colorScheme.onTertiary,
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -197,6 +223,7 @@ private fun RewardDialog(
     title: String,
     initial: WishlistItem?,
     state: AppState,
+    allowAppBlocking: Boolean,
     onDismiss: () -> Unit,
     onSave: (WishlistItem) -> Unit,
     onDelete: (() -> Unit)? = null
@@ -205,8 +232,10 @@ private fun RewardDialog(
     var desc by remember { mutableStateOf(initial?.description ?: "") }
     var cost by remember { mutableStateOf(initial?.coinCost ?: 50) }
     var dailyLimit by remember { mutableStateOf(initial?.dailyRedeemLimit ?: 1) }
-    var blocksApps by remember { mutableStateOf(initial?.blocksApps ?: false) }
-    var selectedPackages by remember { mutableStateOf(initial?.blockedPackages?.toSet() ?: emptySet()) }
+    var blocksApps by remember { mutableStateOf(allowAppBlocking && (initial?.blocksApps ?: false)) }
+    var selectedPackages by remember {
+        mutableStateOf(if (allowAppBlocking) initial?.blockedPackages?.toSet() ?: emptySet() else emptySet())
+    }
     var showAppPicker by remember { mutableStateOf(false) }
     var customCosts by remember {
         mutableStateOf(
@@ -226,69 +255,77 @@ private fun RewardDialog(
                 dev.mrf.habittrove.ui.components.AmountStepper(label = "Coin cost", value = cost, onValueChange = { cost = it }, min = 1)
                 dev.mrf.habittrove.ui.components.AmountStepper(label = "Daily redeem limit", value = dailyLimit, onValueChange = { dailyLimit = it }, min = 1)
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { blocksApps = !blocksApps }
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = blocksApps,
-                        onCheckedChange = { blocksApps = it }
-                    )
-                    Column(Modifier.padding(start = 4.dp)) {
-                        Text("Block access to App", style = MaterialTheme.typography.titleMedium)
+                if (allowAppBlocking) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { blocksApps = !blocksApps }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = blocksApps,
+                            onCheckedChange = { blocksApps = it }
+                        )
+                        Column(Modifier.padding(start = 4.dp)) {
+                            Text("Block access to App", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Apps stay blocked until this reward is redeemed.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    if (blocksApps) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            OutlinedTextField(
+                                value = "",
+                                onValueChange = {},
+                                readOnly = true,
+                                singleLine = true,
+                                placeholder = {
+                                    if (selectedPackages.isEmpty()) {
+                                        Text("select App(s)")
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (selectedPackages.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    selectedPackages.take(6).forEach { pkg ->
+                                        AppIcon(packageName = pkg, sizeDp = 28)
+                                    }
+                                    if (selectedPackages.size > 6) {
+                                        Text(
+                                            "+${selectedPackages.size - 6}",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clickable { showAppPicker = true }
+                            )
+                        }
                         Text(
-                            "Apps stay blocked until this reward is redeemed.",
+                            "Redeeming this reward unlocks the selected apps until midnight.",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                }
-
-                if (blocksApps) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = "",
-                            onValueChange = {},
-                            readOnly = true,
-                            singleLine = true,
-                            placeholder = {
-                                if (selectedPackages.isEmpty()) {
-                                    Text("select App(s)")
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (selectedPackages.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .padding(horizontal = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                selectedPackages.take(6).forEach { pkg ->
-                                    AppIcon(packageName = pkg, sizeDp = 28)
-                                }
-                                if (selectedPackages.size > 6) {
-                                    Text(
-                                        "+${selectedPackages.size - 6}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable { showAppPicker = true }
-                        )
-                    }
+                } else {
                     Text(
-                        "Redeeming this reward unlocks the selected apps until midnight.",
+                        "App blocking is only available for local rewards. Shared rewards never block apps.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -323,7 +360,7 @@ private fun RewardDialog(
                         val costs = customCosts.mapNotNull { (id, amt) ->
                             if (amt > 0) CustomCoinAmount(coinId = id, amount = amt) else null
                         }
-                        val blockApps = blocksApps && selectedPackages.isNotEmpty()
+                        val blockApps = allowAppBlocking && blocksApps && selectedPackages.isNotEmpty()
                         onSave(
                             (initial ?: WishlistItem(name = name.trim())).copy(
                                 name = name.trim(),
@@ -342,7 +379,7 @@ private fun RewardDialog(
         dismissButton = null
     )
 
-    if (showAppPicker) {
+    if (allowAppBlocking && showAppPicker) {
         InstalledAppsPickerDialog(
             initiallySelected = selectedPackages,
             onDismiss = { showAppPicker = false },

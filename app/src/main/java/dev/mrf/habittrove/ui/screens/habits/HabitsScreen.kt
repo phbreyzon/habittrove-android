@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -27,11 +26,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -41,7 +40,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,15 +54,22 @@ import androidx.compose.ui.unit.dp
 import dev.mrf.habittrove.data.model.AppState
 import dev.mrf.habittrove.data.model.CustomCoinAmount
 import dev.mrf.habittrove.data.model.Habit
-import dev.mrf.habittrove.data.model.balance
 import dev.mrf.habittrove.data.model.completedToday
 import dev.mrf.habittrove.data.model.isCompletedToday
 import dev.mrf.habittrove.data.model.streak
+import dev.mrf.habittrove.ui.HabitTroveUiState
 import dev.mrf.habittrove.ui.HabitTroveViewModel
+import dev.mrf.habittrove.ui.components.BalanceSummary
+import dev.mrf.habittrove.ui.components.SharedSpaceBanner
+import dev.mrf.habittrove.ui.components.SpaceFabStack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
+fun HabitsScreen(ui: HabitTroveUiState, vm: HabitTroveViewModel) {
+    val state = ui.state
+    val isShared = ui.isShared
+    val sharedReadOnly = isShared && ui.readOnly
+    val canComplete = !isShared || ui.sharedActionsEnabled
     var showAdd by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Habit?>(null) }
     var pendingDelete by remember { mutableStateOf<Habit?>(null) }
@@ -78,16 +83,17 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                title = { Text("HabitTrove") },
-                actions = { dev.mrf.habittrove.ui.components.BalanceSummary(state = state, modifier = Modifier.padding(end = 8.dp)) },
+                title = { Text(if (isShared) "SharedTrove" else "HabitTrove") },
+                actions = { BalanceSummary(state = state, modifier = Modifier.padding(end = 8.dp)) },
                 scrollBehavior = scrollBehavior
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = { showAdd = true },
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text(if (showTasks) "Add task" else "Add habit") }
+            SpaceFabStack(
+                onSwitchSpace = vm::toggleSpace,
+                addLabel = if (showTasks) "Add task" else "Add habit",
+                onAdd = { showAdd = true },
+                showAdd = !sharedReadOnly,
             )
         }
     ) { padding ->
@@ -113,6 +119,7 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
                     )
                 }
             }
+            item { SharedSpaceBanner(ui = ui) }
             if (items.isEmpty()) {
                 item {
                     Card(
@@ -123,7 +130,12 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
                             Text("Nothing here yet", style = MaterialTheme.typography.titleLarge)
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                if (showTasks) "Add a task to get started." else "Add a habit and start earning coins.",
+                                when {
+                                    sharedReadOnly -> "This shared space is read-only."
+                                    isShared && !ui.isPaired -> "Pair a device in Settings to start sharing habits and tasks."
+                                    showTasks -> "Add a task to get started."
+                                    else -> "Add a habit and start earning coins."
+                                },
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         }
@@ -131,9 +143,18 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
                 }
             }
             items(items, key = { it.id }) { habit ->
+                val doneToday = habit.completedToday()
+                val canUndo = if (isShared) {
+                    ui.mySharedCompletionsToday.contains(habit.id) && ui.sharedActionsEnabled
+                } else {
+                    doneToday > 0
+                }
                 HabitCard(
                     habit = habit,
                     state = state,
+                    canComplete = canComplete && !habit.isCompletedToday(),
+                    readOnly = sharedReadOnly,
+                    canUndo = canUndo,
                     onComplete = { vm.completeHabit(habit) },
                     onUndo = { vm.undoHabit(habit) },
                     onEdit = { editing = habit }
@@ -187,7 +208,16 @@ fun HabitsScreen(state: AppState, vm: HabitTroveViewModel) {
 }
 
 @Composable
-private fun HabitCard(habit: Habit, state: AppState, onComplete: () -> Unit, onUndo: () -> Unit, onEdit: () -> Unit) {
+private fun HabitCard(
+    habit: Habit,
+    state: AppState,
+    canComplete: Boolean,
+    readOnly: Boolean,
+    canUndo: Boolean,
+    onComplete: () -> Unit,
+    onUndo: () -> Unit,
+    onEdit: () -> Unit,
+) {
     val doneToday = habit.completedToday()
     val completed = habit.isCompletedToday()
     val container by animateColorAsState(
@@ -227,6 +257,7 @@ private fun HabitCard(habit: Habit, state: AppState, onComplete: () -> Unit, onU
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FilledIconButton(
                     onClick = onComplete,
+                    enabled = canComplete,
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = if (completed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
@@ -234,8 +265,8 @@ private fun HabitCard(habit: Habit, state: AppState, onComplete: () -> Unit, onU
                 ) {
                     Icon(Icons.Rounded.Check, contentDescription = "Complete")
                 }
-                IconButton(onClick = onEdit) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
-                if (doneToday > 0) {
+                IconButton(onClick = onEdit, enabled = !readOnly) { Icon(Icons.Rounded.Edit, contentDescription = "Edit") }
+                if (canUndo) {
                     TextButton(onClick = onUndo) { Text("Undo") }
                 }
             }

@@ -40,8 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.mrf.habittrove.data.model.AppState
+import dev.mrf.habittrove.data.model.SpaceKind
 import dev.mrf.habittrove.data.model.balance
+import dev.mrf.habittrove.ui.HabitTroveUiState
 import dev.mrf.habittrove.ui.HabitTroveViewModel
 import dev.mrf.habittrove.R
 import androidx.compose.ui.text.font.Font
@@ -54,7 +55,8 @@ import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
+fun CoinsScreen(ui: HabitTroveUiState, vm: HabitTroveViewModel) {
+    val state = ui.state
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val balance = state.balance()
     val metricTypes = setOf(
@@ -148,6 +150,21 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                 }
             }
 
+            if (ui.isShared) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+                    ) {
+                        Text(
+                            "Shared actions use this device's wallet. Your partner's earnings and spending stay on their device.",
+                            modifier = Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+            }
+
             if (state.customCoins.isNotEmpty()) {
                 item { Text("Custom coins", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp)) }
                 item {
@@ -179,7 +196,11 @@ fun CoinsScreen(state: AppState, vm: HabitTroveViewModel) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(tx.description, style = MaterialTheme.typography.titleMedium)
-                            Text(formatTs(tx.timestamp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                formatTs(tx.timestamp) + if (tx.space == SpaceKind.SHARED) " · Shared" else "",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         Text(
                             (if (tx.amount > 0) "+" else "") + tx.amount.toString(),

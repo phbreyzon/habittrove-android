@@ -28,6 +28,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.mrf.habittrove.ui.HabitTroveUiState
 import dev.mrf.habittrove.ui.HabitTroveViewModel
 import dev.mrf.habittrove.ui.screens.coins.CoinsScreen
 import dev.mrf.habittrove.ui.screens.habits.HabitsScreen
@@ -41,14 +42,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val vm: HabitTroveViewModel = viewModel(factory = HabitTroveViewModel.Factory)
-            val state by vm.state.collectAsStateWithLifecycle()
-            val dark = when (state.settings.darkMode) {
+            val ui by vm.uiState.collectAsStateWithLifecycle()
+            val dark = when (ui.local.settings.darkMode) {
                 "dark" -> true
                 "light" -> false
                 else -> isSystemInDarkTheme()
             }
-            HabitTroveTheme(darkTheme = dark, dynamicColor = state.settings.dynamicColor) {
-                HabitTroveAppShell(vm = vm)
+            HabitTroveTheme(darkTheme = dark, dynamicColor = ui.local.settings.dynamicColor) {
+                HabitTroveAppShell(vm = vm, ui = ui)
             }
         }
     }
@@ -64,9 +65,8 @@ private val destinations = listOf(
 )
 
 @Composable
-fun HabitTroveAppShell(vm: HabitTroveViewModel) {
+fun HabitTroveAppShell(vm: HabitTroveViewModel, ui: HabitTroveUiState) {
     val navController = rememberNavController()
-    val state by vm.state.collectAsStateWithLifecycle()
 
     Scaffold(
         bottomBar = {
@@ -96,10 +96,10 @@ fun HabitTroveAppShell(vm: HabitTroveViewModel) {
             startDestination = "habits",
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable("habits") { HabitsScreen(state = state, vm = vm) }
-            composable("wishlist") { WishlistScreen(state = state, vm = vm) }
-            composable("coins") { CoinsScreen(state = state, vm = vm) }
-            composable("settings") { SettingsScreen(state = state, vm = vm) }
+            composable("habits") { HabitsScreen(ui = ui, vm = vm) }
+            composable("wishlist") { WishlistScreen(ui = ui, vm = vm) }
+            composable("coins") { CoinsScreen(ui = ui, vm = vm) }
+            composable("settings") { SettingsScreen(ui = ui, vm = vm) }
         }
     }
 }
