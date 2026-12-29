@@ -59,16 +59,31 @@ jobs:
       - name: Build release APK
         run: ./gradlew --no-daemon assembleRelease
 
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: habittrove-release-apk
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
-        with:
-          files: app/build/outputs/apk/release/*.apk
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SERVER_URL: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          asset=$(basename "$apk")
+          if [ "$SERVER_URL" = "https://github.com" ]; then
+            gh release create "$tag" "$apk" --title "$tag" --generate-notes
+          else
+            api="$SERVER_URL/api/v1/repos/$REPO"
+            rel_id=$(curl -sf -X POST "$api/releases" \
+              -H "Authorization: token $GH_TOKEN" \
+              -H 'Content-Type: application/json' \
+              -d "{\"tag_name\":\"$tag\",\"name\":\"$tag\"}" | jq -r .id 2>/dev/null || true)
+            if [ -z "$rel_id" ] || [ "$rel_id" = "null" ]; then
+              rel_id=$(curl -sf "$api/releases/tags/$tag" \
+                -H "Authorization: token $GH_TOKEN" | jq -r .id)
+            fi
+            curl -sf -X POST "$api/releases/$rel_id/assets?name=$asset" \
+              -H "Authorization: token $GH_TOKEN" \
+              -H 'Content-Type: application/octet-stream' \
+              --data-binary "@$apk"
+          fi

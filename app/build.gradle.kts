@@ -54,7 +54,7 @@ android {
     signingConfigs {
         getByName("debug") {
             // The signing keystore can be injected via environment (CI decodes
-            // it from a GitHub secret). When unset, the default Android debug
+            // it from an Actions secret). When unset, the default Android debug
             // keystore is used, so local builds work unchanged.
             val keystorePath = System.getenv("HABITTROVE_KEYSTORE") ?: return@getByName
             storeFile = file(keystorePath)
