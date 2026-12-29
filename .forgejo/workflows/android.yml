@@ -17,27 +17,16 @@ jobs:
 
     steps:
       - name: Checkout
-        env:
-          TOKEN: ${{ secrets.FORGEJO_TOKEN }}
-          SERVER_URL: ${{ forgejo.server_url }}
-          REPO: ${{ forgejo.repository }}
-          SHA: ${{ forgejo.sha }}
-        run: |
-          set -euo pipefail
-          # Pangolin's git HTTP proxy only accepts .git URLs
-          header=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          git -c "http.extraheader=AUTHORIZATION: basic $header" \
-            clone --no-single-branch "$SERVER_URL/$REPO.git" .
-          git checkout "$SHA"
+        uses: actions/checkout@v4
+        with:
+          # full history so the git-tag version fallback works
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: https://github.com/actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Set up Gradle
-        uses: https://github.com/gradle/actions/setup-gradle@v4
 
       - name: Install Android SDK components
         run: |
