@@ -13,11 +13,18 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-        with:
+        env:
+          TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPO: ${{ forgejo.repository }}
+          SHA: ${{ forgejo.sha }}
+        run: |
+          set -euo pipefail
           # Pangolin's git HTTP proxy only accepts .git URLs
-          repository: ${{ forgejo.repository }}.git
-          fetch-depth: 0
+          header=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c "http.extraheader=AUTHORIZATION: basic $header" \
+            clone --no-single-branch "$SERVER_URL/$REPO.git" .
+          git checkout "$SHA"
 
       - name: Set up JDK 17
         uses: https://github.com/actions/setup-java@v4
