@@ -68,13 +68,14 @@ jobs:
           tag="${FORGEJO_REF_NAME:-$GITHUB_REF_NAME}"
           apk=$(ls app/build/outputs/apk/release/*.apk | head -n1)
           asset=$(basename "$apk")
+          extract_id() { grep -oE '"id":[0-9]+' | head -n1 | cut -d: -f2; }
           rel_id=$(curl -sf -X POST "$API_URL/repos/$REPO/releases" \
             -H "Authorization: token $TOKEN" \
             -H 'Content-Type: application/json' \
-            -d "{\"tag_name\":\"$tag\",\"name\":\"$tag\"}" | jq -r .id 2>/dev/null || true)
-          if [ -z "$rel_id" ] || [ "$rel_id" = "null" ]; then
+            -d "{\"tag_name\":\"$tag\",\"name\":\"$tag\"}" | extract_id || true)
+          if [ -z "$rel_id" ]; then
             rel_id=$(curl -sf "$API_URL/repos/$REPO/releases/tags/$tag" \
-              -H "Authorization: token $TOKEN" | jq -r .id)
+              -H "Authorization: token $TOKEN" | extract_id)
           fi
           curl -sf -X POST "$API_URL/repos/$REPO/releases/$rel_id/assets?name=$asset" \
             -H "Authorization: token $TOKEN" \
