@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     name: Build debug APK
-    runs-on: ubuntu-latest
+    runs-on: truenas-runner
 
     steps:
       - name: Checkout

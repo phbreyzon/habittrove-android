@@ -9,7 +9,7 @@ on:
 jobs:
   release:
     name: Build and publish release APK
-    runs-on: ubuntu-latest
+    runs-on: truenas-runner
 
     steps:
       - name: Checkout
